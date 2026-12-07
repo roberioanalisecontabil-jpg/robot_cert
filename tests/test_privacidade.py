@@ -39,8 +39,11 @@ def test_nenhum_set_cookie_fora_da_tabela() -> None:
     # Cookie novo no código sem linha na tabela da política falha aqui.
     nomes = set()
     for arq in (RAIZ / "app").rglob("*.py"):
-        for m in re.finditer(r"set_cookie\(\s*([A-Z_]+)", arq.read_text(encoding="utf-8")):
-            nomes.add(m.group(1))
+        texto = arq.read_text(encoding="utf-8")
+        achados = re.findall(r"set_cookie\(\s*([A-Z_]+)\s*,", texto)
+        # Todo set_cookie precisa ter uma constante como nome, senão escapa daqui.
+        assert len(achados) == texto.count("set_cookie("), arq
+        nomes.update(achados)
     assert nomes == {"COOKIE_SESSAO", "COOKIE_CSRF", "COOKIE_CONFIA", "COOKIE"}
 
 
