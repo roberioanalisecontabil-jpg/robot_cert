@@ -386,3 +386,21 @@ def test_incompleto_diz_onde_a_bandeja_parou(banco: _Fake) -> None:
     assert "não buscou" in por["t-parada"]["aviso"]
     assert "não confirmou" in por["t-sem-fim"]["aviso"]
     assert por["t-ok"]["aviso"] == ""
+
+
+def test_remocao_que_falhou_conta_como_falha_e_causa(banco: _Fake) -> None:
+    """Revisão de 07/12/2026: a remoção com falha não pode sumir como "Removido"."""
+    e = _removido(3, "não foi possível remover")
+    e["status"] = "FALHA"
+    banco.linhas.append(e)
+    banco.linhas.append(_removido(4, "fora da carteira"))
+    cad = ci.cadeias_de_instalacao()
+    assert [c["desfecho"] for c in cad if c["token_id"] is None] .count("falhou") == 1
+    r = ci.resumo_das_cadeias(cad)
+    assert r["removidas"] == 1 and r["falhadas"] == 4
+    assert "fora da carteira" not in r["causas"]
+
+
+def test_titulares_so_aceita_colunas_conhecidas() -> None:
+    with pytest.raises(ValueError):
+        ci.titulares_do_cofre(["x"], coluna="id; drop")

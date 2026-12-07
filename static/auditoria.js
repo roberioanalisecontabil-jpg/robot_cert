@@ -196,7 +196,9 @@
     return `<span class="ag-cell-stack" title="${esc(lista.map((x) => x.nome + " " + x.documento).join("\n"))}"><span class="ag-cell-main">${esc(p.nome || "—")}</span><span class="ag-cell-sub ag-cell-sub--mono">${esc(p.documento || "")}</span>${mais}</span>`;
   }
 
+  let _pedidoTrilha = 0;
   async function loadInstallLogs() {
+    const pedido = ++_pedidoTrilha; // troca rápida de filtro: só a última resposta pinta
     const tbody = document.getElementById("tblInstallLogs");
     const dias = document.getElementById("trilhaDias").value;
     const selEmail = document.getElementById("trilhaEmail");
@@ -206,8 +208,10 @@
     if (email) params.set("user_email", email);
     try {
       const res = await fetch("/api/cert-installer/trilha?" + params.toString(), { headers: getHeaders() });
+      if (pedido !== _pedidoTrilha) return;
       if (!res.ok) throw new Error(await mensagemCorpoErro(res));
       const data = await res.json();
+      if (pedido !== _pedidoTrilha) return;
       if (data.truncado) {
         // O teto de eventos cortou a lista: dizer "mais recentes" evita que
         // ela pareça completa.

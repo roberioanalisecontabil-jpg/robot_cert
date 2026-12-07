@@ -455,6 +455,8 @@ def list_available_pfx(machine_id: Optional[str] = None) -> List[StoredPfx]:
 
 def titulares_do_cofre(cert_ids: List[str], coluna: str = "id") -> Dict[str, Dict[str, str]]:
     """id do cofre (ou `fingerprint`) → {nome, documento} (Trilha do Instalador). Só metadados."""
+    if coluna not in ("id", "fingerprint"):
+        raise ValueError(coluna)
     client = _banco()
     if not client or not cert_ids:
         return {}
@@ -2361,7 +2363,7 @@ def cadeias_de_instalacao(
         concluiu = "CONCLUIDO" in nomes
 
         aviso = ""
-        if "REMOVIDO" in nomes and not (nomes & set(ORDEM_DOS_EVENTOS)):
+        if "REMOVIDO" in nomes and not (nomes & set(ORDEM_DOS_EVENTOS)) and not falhou:
             # A bandeja tirou da estação um certificado que saiu da carteira:
             # não é tentativa de instalação (07/12/2026).
             desfecho, parou_em = "removido", None
@@ -2421,6 +2423,8 @@ def resumo_das_cadeias(cadeias: List[Dict[str, Any]]) -> Dict[str, Any]:
 
     causas: Dict[str, int] = {}
     for c in cadeias:
+        if c["desfecho"] == "removido":
+            continue
         for m in c["motivos"]:
             causas[m] = causas.get(m, 0) + 1
 

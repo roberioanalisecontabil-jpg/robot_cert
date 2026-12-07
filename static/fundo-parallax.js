@@ -157,8 +157,10 @@
 
   // Amostras no menu da conta (#fundo-opcoes, em _sidebar.html).
   function marcar(chave) {
+    // Um só ponto de Tab no grupo (o marcado); as setas andam entre eles.
     document.querySelectorAll("#fundo-opcoes [data-fundo]").forEach(function (b) {
       b.setAttribute("aria-checked", String(b.dataset.fundo === chave));
+      b.tabIndex = b.dataset.fundo === chave ? 0 : -1;
     });
     const nome = document.getElementById("fundo-nome");
     if (nome) nome.textContent = (OPCOES.find(function (o) { return o[0] === chave; }) || OPCOES[0])[1];
@@ -176,7 +178,6 @@
     caixa.addEventListener("click", function (e) {
       const b = e.target.closest("[data-fundo]");
       if (!b) return;
-      e.stopPropagation(); // o menu fica aberto para comparar as opções
       definir(b.dataset.fundo);
     });
     // Setas trocam entre as amostras, como num grupo de rádio.
