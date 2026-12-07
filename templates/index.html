@@ -1015,6 +1015,8 @@
             // COM eles — e a divergencia so apareceria depois, na mao de quem
             // recebesse o arquivo.
             ocultar_ilegiveis: "true",
+            // Vencido de quem já renovou fica fora da planilha, como da tela.
+            ocultar_renovados: "true",
           });
           const r = await fetch("/api/certificados?" + params.toString(), { headers: getHeaders() });
           if (r.status === 401) {
@@ -1167,6 +1169,9 @@
             // cards. Vai ao servidor porque a paginacao e a contagem sao de la:
             // filtrar no cliente daria pagina de 100 com 91 linhas.
             ocultar_ilegiveis: "true",
+            // O vencido de um documento que já tem certificado mais novo sai
+            // da lista (07/12/2026): o cliente renovou, não há o que fazer.
+            ocultar_renovados: "true",
             // Vazio significa "ordem de fabrica" (alfabetica por titular), e nao
             // "sem ordem": o servidor ja entrega ordenado sem este parametro.
             ordenar: ordenacao.coluna || "",

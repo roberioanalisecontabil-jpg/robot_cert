@@ -242,6 +242,25 @@ def _e_vencido(row: dict) -> bool:
     return str(row.get("status") or "").lower() == "expirado" or bool(row.get("_isExpiredByDate"))
 
 
+def _vencidos_renovados(itens: List[dict]) -> set:
+    """`id()` dos vencidos cujo documento tem outro certificado com validade
+    maior. Só o vencido sai: dois válidos do mesmo CNPJ instalam os dois."""
+    # Data como data, não como texto: o snapshot e a leitura local não
+    # garantem o mesmo formato ("Z" contra "+00:00").
+    maior: Dict[str, datetime] = {}
+    for it in itens:
+        doc = so_digitos(it.get("documento_numero"))
+        na = _parse_iso_utc(str(it.get("not_after") or ""))
+        if doc and (doc not in maior or na > maior[doc]):
+            maior[doc] = na
+    return {
+        id(it) for it in itens
+        if _e_vencido(it)
+        and (doc := so_digitos(it.get("documento_numero")))
+        and _parse_iso_utc(str(it.get("not_after") or "")) < maior[doc]
+    }
+
+
 def _dashboard_busca_match(row: dict, q_raw: str) -> bool:
     if not str(q_raw or "").strip():
         return True
@@ -484,6 +503,10 @@ def listar_certificados(
         description="Exclui erro e fora_do_padrao da lista, da contagem e da exportação",
     ),
     filtro_sieg: str = Query("todos", description="todos | incluindo | no_sieg | fora (SIEG, 07/10/2026)"),
+    ocultar_renovados: bool = Query(
+        False,
+        description="Exclui o vencido de um documento que já tem certificado mais novo (Início, 07/12/2026)",
+    ),
     ocultar_vencidos: bool = Query(
         False,
         description="Exclui vencidos da lista e da contagem; devolve `vencidos_ocultos`",
@@ -597,10 +620,17 @@ def listar_certificados(
         # `ocultar_ilegiveis` e OPT-IN. O mesmo endpoint atende o
         # `scripts/diagnostico.py`, que existe justamente para achar arquivo
         # ilegivel — mudar o padrao cegaria a ferramenta de diagnostico.
+        # Vencido de quem já renovou sai do Início (07/12/2026): cada arquivo é
+        # uma linha, e o antigo continuava na lista e na planilha ao lado do
+        # novo. Decidido sobre o acervo INTEIRO, antes dos filtros: com o
+        # filtro "vencidos" o novo nem está na lista filtrada. OPT-IN, como
+        # `ocultar_ilegiveis`: a Custódia e as chaves de API veem todo arquivo.
+        substituidos = _vencidos_renovados(enriched) if ocultar_renovados else set()
         filtered = [
             it
             for it in enriched
-            if _dashboard_filtro_status_match(it, filtro_status)
+            if id(it) not in substituidos
+            and _dashboard_filtro_status_match(it, filtro_status)
             and _dashboard_busca_match(it, busca or "")
             and not (ocultar_ilegiveis and _e_ilegivel(it))
             and _sieg_filtro_match(it, filtro_sieg)
