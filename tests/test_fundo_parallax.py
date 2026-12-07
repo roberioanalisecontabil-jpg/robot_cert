@@ -27,3 +27,18 @@ def test_sem_sol_no_claro():
     css = _ler("static/fundo-parallax.css")
     claro = css.split("html.dark .cg-fundo")[0]
     assert "--fundo-astro: transparent" in claro
+
+
+# ── Escolha do fundo (07/12/2026) ─────────────────────────────────────────
+
+def test_cinco_fundos_e_limpo_e_o_padrao():
+    js = _ler("static/fundo-parallax.js")
+    for chave in ("limpo", "montanhas", "estrelado", "predios", "mar"):
+        assert f'"{chave}"' in js
+    assert 'return Object.prototype.hasOwnProperty.call(CENAS, v) ? v : "limpo";' in js
+
+
+def test_menu_da_conta_tem_o_fundo_abaixo_do_tema():
+    html = _ler("templates/_sidebar.html")
+    assert html.index('id="btn-theme-toggle"') < html.index('id="fundo-opcoes"') < html.index('data-action="app-autenticador"')
+    assert html.count('role="menuitemradio"') == 5

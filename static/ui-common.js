@@ -2274,7 +2274,7 @@ function abrirModal(id) {
 // fundo-parallax.js/.css; aqui só o carregamento, depois do resto da página.
 (function carregarFundoParallax() {
   const s = document.createElement("script");
-  s.src = "/static/fundo-parallax.js?v=fundo-2026-11-05b";
+  s.src = "/static/fundo-parallax.js?v=fundo-escolha-2026-12-07";
   document.body.appendChild(s);
 })();
 
