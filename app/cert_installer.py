@@ -453,13 +453,13 @@ def list_available_pfx(machine_id: Optional[str] = None) -> List[StoredPfx]:
         return []
 
 
-def titulares_do_cofre(cert_ids: List[str]) -> Dict[str, Dict[str, str]]:
-    """id do cofre → {nome, documento} (Trilha do Instalador). Só metadados."""
+def titulares_do_cofre(cert_ids: List[str], coluna: str = "id") -> Dict[str, Dict[str, str]]:
+    """id do cofre (ou `fingerprint`) → {nome, documento} (Trilha do Instalador). Só metadados."""
     client = _banco()
     if not client or not cert_ids:
         return {}
     try:
-        r = client.table("cert_pfx_store").select("id, nome_titular, documento").in_("id", list(cert_ids)).execute()
+        r = client.table("cert_pfx_store").select(f"{coluna}, nome_titular, documento").in_(coluna, list(cert_ids)).execute()
     except Exception:  # noqa: BLE001 — sem nomes a trilha continua servindo
         logger.exception("Falha ao ler titulares do cofre para a trilha")
         return {}
@@ -469,7 +469,7 @@ def titulares_do_cofre(cert_ids: List[str]) -> Dict[str, Dict[str, str]]:
     for row in r.data or []:
         doc = so_digitos(row.get("documento"))
         tipo = "cnpj" if len(doc) == 14 else "cpf" if len(doc) == 11 else None
-        out[str(row["id"])] = {
+        out[str(row[coluna])] = {
             "nome": str(row.get("nome_titular") or ""),
             "documento": formatar_cnpj_cpf(doc, tipo) or doc,
         }
@@ -2346,6 +2346,8 @@ def cadeias_de_instalacao(
                 "detail": ev.get("detail"),
                 "created_at": ev.get("created_at"),
                 "certificate_id": ev.get("certificate_id"),
+                # REMOVIDO não tem id do cofre, só a impressão digital.
+                "fingerprint": ev.get("fingerprint"),
             }
         )
         if ev.get("certificate_id"):
@@ -2358,7 +2360,13 @@ def cadeias_de_instalacao(
         falhou = "ERRO" in nomes or any(e["status"] == "FALHA" for e in cadeia["eventos"])
         concluiu = "CONCLUIDO" in nomes
 
-        if concluiu and not falhou:
+        aviso = ""
+        if "REMOVIDO" in nomes and not (nomes & set(ORDEM_DOS_EVENTOS)):
+            # A bandeja tirou da estação um certificado que saiu da carteira:
+            # não é tentativa de instalação (07/12/2026).
+            desfecho, parou_em = "removido", None
+            aviso = next((e["detail"] for e in cadeia["eventos"] if e["detail"]), "")
+        elif concluiu and not falhou:
             desfecho, parou_em = "concluido", None
         elif falhou:
             desfecho = "falhou"
@@ -2369,6 +2377,10 @@ def cadeias_de_instalacao(
             desfecho = "incompleto"
             alcancados = [e for e in ORDEM_DOS_EVENTOS if e in nomes]
             parou_em = alcancados[-1] if alcancados else None
+            aviso = {
+                "SOLICITADO": "A bandeja da estação não buscou o pedido (desligada, sem rede ou o pedido expirou).",
+                "REDIMIDO": "A bandeja buscou o certificado, mas não confirmou a instalação.",
+            }.get(parou_em or "", "")
 
         motivos = [
             e["detail"] for e in cadeia["eventos"]
@@ -2380,6 +2392,7 @@ def cadeias_de_instalacao(
                 "certificados": len(cadeia["certificados"]),
                 "desfecho": desfecho,
                 "parou_em": parou_em,
+                "aviso": aviso,
                 "motivos": sorted(set(motivos)),
                 "inicio": cadeia["eventos"][0]["created_at"] if cadeia["eventos"] else None,
                 "fim": cadeia["eventos"][-1]["created_at"] if cadeia["eventos"] else None,
@@ -2401,7 +2414,8 @@ def resumo_das_cadeias(cadeias: List[Dict[str, Any]]) -> Dict[str, Any]:
     `causas` é o campo que resolveu o caso real: as seis falhas de produção
     tinham a MESMA causa, e isso só aparece contando os motivos.
     """
-    total = len(cadeias)
+    removidas = sum(1 for c in cadeias if c["desfecho"] == "removido")
+    total = len(cadeias) - removidas  # remoção não é tentativa de instalação
     concluidas = sum(1 for c in cadeias if c["desfecho"] == "concluido")
     falhadas = sum(1 for c in cadeias if c["desfecho"] == "falhou")
 
@@ -2415,6 +2429,7 @@ def resumo_das_cadeias(cadeias: List[Dict[str, Any]]) -> Dict[str, Any]:
         "concluidas": concluidas,
         "falhadas": falhadas,
         "incompletas": total - concluidas - falhadas,
+        "removidas": removidas,
         "taxa_conclusao": round(100 * concluidas / total) if total else None,
         "causas": dict(sorted(causas.items(), key=lambda kv: -kv[1])),
     }

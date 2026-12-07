@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/aguia-instalador.css?v=aguia-2026-10d" />
   <link rel="stylesheet" href="/static/aguia-carteiras.css?v=pizza-2026-11-26" />
   <link rel="stylesheet" href="/static/aguia-dashboard.css?v=folha-2026-12-07" />
-  <link rel="stylesheet" href="/static/aguia-auditoria.css?v=folha-2026-12-07" />
+  <link rel="stylesheet" href="/static/aguia-auditoria.css?v=trilha-2026-12-07" />
   <link rel="stylesheet" href="/static/fluidez.css?v=sino-direita-2026-11-25" />
 </head>
 <body class="cg-aguia cg-auditoria">
@@ -113,6 +113,7 @@
         <div class="cg-inst-cab__texto">
           <h2 class="ag-card__title">Trilha de instalações</h2>
           <p class="cg-inst-cab__lead">Uma linha por tentativa, do pedido ao desfecho.</p>
+          <p class="cg-trilha-legenda"><strong>Pedido</strong> alguém pediu o certificado no portal · <strong>Resgate</strong> a bandeja da estação buscou o certificado cifrado · <strong>Conclusão</strong> a bandeja confirmou a instalação no Windows. <strong>Remoção</strong> é a bandeja tirando da estação um certificado que saiu da carteira.</p>
         </div>
       </div>
       <div class="cg-inst-corpo">
@@ -129,9 +130,18 @@
           </div>
           <div class="ag-field ag-field--email">
             <label class="ag-label" for="trilhaEmail">Solicitante</label>
-            <input type="search" id="trilhaEmail" name="email" class="ag-input" placeholder="E-mail" autocomplete="off" />
+            <select id="trilhaEmail" name="email" class="ag-select"><option value="">Todos</option></select>
           </div>
-          <label class="ag-check"><input type="checkbox" id="trilhaSoFalhas" name="falhas" value="1" /> Só falhas</label>
+          <div class="ag-field">
+            <label class="ag-label" for="trilhaDesfecho">Desfecho</label>
+            <select id="trilhaDesfecho" name="desfecho" class="ag-select">
+              <option value="todos">Todos</option>
+              <option value="concluido">Concluído</option>
+              <option value="incompleto">Sem desfecho</option>
+              <option value="falhou">Falhou</option>
+              <option value="removido">Removido da estação</option>
+            </select>
+          </div>
           <button type="submit" class="ag-btn ag-btn--outline">
             <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
             Filtrar
@@ -281,6 +291,6 @@
 
   <script nonce="{{ request.state.nonce }}" src="/static/ui-common.js?v=auditoria-2026-11-26"></script>
   <script nonce="{{ request.state.nonce }}" src="/static/carteiras-uso.js?v=pizza-2026-11-26"></script>
-  <script nonce="{{ request.state.nonce }}" src="/static/auditoria.js?v=auditoria-2026-11-26"></script>
+  <script nonce="{{ request.state.nonce }}" src="/static/auditoria.js?v=trilha-2026-12-07"></script>
 </body>
 </html>
