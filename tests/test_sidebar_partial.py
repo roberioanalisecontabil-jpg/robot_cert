@@ -142,6 +142,7 @@ def test_todas_as_rotas_de_pagina_estao_cobertas() -> None:
     # O login renderiza HTML e não tem menu. Meu perfil (25/11/2026) abre pelo
     # botão da conta, fora da navegação: nenhum item acende (test_perfil.py).
     rotas_html.discard("/login")
+    rotas_html.discard("/privacidade")  # pública, sem menu, como o login
     rotas_html.discard("/perfil")
 
     faltando = rotas_html - {rota for rota, _, _ in PAGINAS}

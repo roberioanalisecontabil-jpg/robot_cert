@@ -232,6 +232,7 @@
         #subtitulo { font-size: var(--text-base); margin-top: var(--space-3); }
         .lg-rodape { padding: 0 20px 24px; }
         .lg-rodape .login-rodape { margin: 0; text-align: center; }
+        .login-rodape a { color: inherit; text-underline-offset: 3px; }
         /* Informações: à esquerda só na tela; no DOM o formulário vem antes. */
         .lg-info { order: -1; max-width: 600px; }
         .lg-titulo {
@@ -511,7 +512,7 @@
     </section>
     </main>
     <footer class="lg-rodape">
-    <p class="login-rodape">Não consegue entrar? Procure o TI.<br>© Análise Group — uso interno restrito</p>
+    <p class="login-rodape">Não consegue entrar? Procure o TI.<br>© Análise Group — uso interno restrito · <a href="/privacidade">Privacidade e cookies</a></p>
     </footer>
 
     <script nonce="{{ request.state.nonce }}">
@@ -928,5 +929,6 @@
             }
         });
     </script>
+    <script src="/static/aviso-cookies.js?v=2026-12-07"></script>
 </body>
 </html>

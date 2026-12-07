@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacidade e cookies - CertGuard Análise</title>
+    <link rel="icon" href="/favicon.ico?v=certguard-c-v1" type="image/x-icon" />
+    <link rel="stylesheet" href="/static/aguia-fontes.css">
+    <link rel="stylesheet" href="/static/aguia-tokens.css">
+    <script nonce="{{ request.state.nonce }}">
+        /* O mesmo tema das outras telas, antes de pintar. */
+        try { var t = localStorage.getItem("cert_robot_theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (_e) {}
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: var(--space-6); }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+        body {
+            margin: 0;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            font: 400 var(--text-base)/1.65 var(--font-body);
+        }
+        a { color: var(--text-brand); text-underline-offset: 3px; }
+        a:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; border-radius: var(--radius-xs); }
+
+        .pv-topo {
+            display: flex; align-items: center; gap: var(--space-3);
+            max-width: 72rem; margin: 0 auto; padding: var(--space-6) var(--space-6) 0;
+        }
+        .pv-topo img { width: 32px; height: 32px; }
+        .pv-topo strong { font: 600 var(--text-base)/1 var(--font-display); }
+        .pv-topo a { margin-left: auto; font-size: var(--text-sm); }
+
+        .pv {
+            display: grid; gap: var(--space-12);
+            max-width: 72rem; margin: 0 auto; padding: var(--space-10) var(--space-6) var(--space-20);
+        }
+        @media (min-width: 960px) { .pv { grid-template-columns: 15rem minmax(0, 1fr); } }
+
+        .pv-indice { font-size: var(--text-sm); }
+        @media (min-width: 960px) { .pv-indice { position: sticky; top: var(--space-6); align-self: start; } }
+        .pv-indice p { margin: 0 0 var(--space-3); color: var(--text-muted); font-size: var(--text-overline); letter-spacing: .08em; text-transform: uppercase; }
+        .pv-indice ol { margin: 0; padding: 0; list-style: none; counter-reset: item; border-left: 1px solid var(--border-subtle); }
+        .pv-indice li { counter-increment: item; }
+        .pv-indice a {
+            display: block; padding: var(--space-1) var(--space-3); margin-left: -1px;
+            border-left: 1px solid transparent; color: var(--text-secondary); text-decoration: none;
+        }
+        .pv-indice a::before { content: counter(item, decimal-leading-zero) "  "; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--text-caption); }
+        .pv-indice a:hover { color: var(--text-primary); border-left-color: var(--border-strong); }
+        .pv-indice a[aria-current="true"] { color: var(--text-primary); border-left-color: var(--gold-500); }
+
+        .pv-texto { max-width: 44rem; }
+        .pv-texto h1 { margin: 0 0 var(--space-2); font: 700 var(--text-4xl)/1.1 var(--font-display); letter-spacing: -.01em; }
+        .pv-vigencia { margin: 0 0 var(--space-8); color: var(--text-muted); font-size: var(--text-sm); }
+        .pv-texto h2 {
+            margin: var(--space-12) 0 var(--space-3); padding-top: var(--space-6);
+            border-top: 1px solid var(--border-subtle);
+            font: 600 var(--text-xl)/1.3 var(--font-display);
+        }
+        .pv-texto h2 span { margin-right: var(--space-2); color: var(--text-brand); font: 500 var(--text-sm)/1 var(--font-mono); vertical-align: .2em; }
+        .pv-texto h3 { margin: var(--space-6) 0 var(--space-2); font: 600 var(--text-base)/1.4 var(--font-body); }
+        .pv-texto p, .pv-texto ul { margin: 0 0 var(--space-4); color: var(--text-secondary); }
+        .pv-texto ul { padding-left: var(--space-5); }
+        .pv-texto li { margin-bottom: var(--space-2); }
+        .pv-texto strong { color: var(--text-primary); font-weight: 600; }
+
+        .pv-resumo {
+            margin: 0 0 var(--space-4); padding: var(--space-6);
+            background: var(--bg-surface); border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+        }
+        .pv-resumo h2 { margin: 0 0 var(--space-3); padding: 0; border: 0; font-size: var(--text-lg); }
+        .pv-resumo ul { margin: 0; }
+
+        .pv-tabela { width: 100%; margin: 0 0 var(--space-6); border-collapse: collapse; font-size: var(--text-sm); }
+        .pv-tabela caption { padding-bottom: var(--space-2); text-align: left; color: var(--text-muted); }
+        .pv-tabela th, .pv-tabela td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); text-align: left; vertical-align: top; }
+        .pv-tabela th { color: var(--text-muted); font-weight: 500; font-size: var(--text-caption); text-transform: uppercase; letter-spacing: .06em; }
+        .pv-tabela td { color: var(--text-secondary); }
+        .pv-tabela code { color: var(--text-primary); font: 500 var(--text-xs)/1.4 var(--font-mono); white-space: nowrap; }
+        .pv-rolagem { overflow-x: auto; }
+
+        .pv-rodape { margin-top: var(--space-16); color: var(--text-muted); font-size: var(--text-sm); }
+        @media print { .pv-indice, .pv-topo a { display: none; } .pv { display: block; } }
+    </style>
+</head>
+<body>
+<header class="pv-topo">
+    <img src="/static/logo.png?v=brand-gold-v1" alt="" width="32" height="32">
+    <strong>CertGuard Análise</strong>
+    <a href="/">Voltar ao portal</a>
+</header>
+
+<div class="pv">
+    <nav class="pv-indice" aria-label="Nesta página">
+        <p>Nesta página</p>
+        <ol>
+            <li><a href="#quem">Quem cuida dos dados</a></li>
+            <li><a href="#dados">Que dados tratamos</a></li>
+            <li><a href="#finalidades">Para que e com que base</a></li>
+            <li><a href="#compartilhamento">Com quem compartilhamos</a></li>
+            <li><a href="#cookies">Cookies e navegador</a></li>
+            <li><a href="#seguranca">Segurança</a></li>
+            <li><a href="#retencao">Por quanto tempo</a></li>
+            <li><a href="#direitos">Seus direitos</a></li>
+            <li><a href="#alteracoes">Alterações</a></li>
+        </ol>
+    </nav>
+
+    <main class="pv-texto">
+        <h1>Privacidade e cookies</h1>
+        <p class="pv-vigencia">Aviso de privacidade do CertGuard Análise. Em vigor desde 07/12/2026.</p>
+
+        <section class="pv-resumo" aria-labelledby="resumo">
+            <h2 id="resumo">Em poucas palavras</h2>
+            <ul>
+                <li>O CertGuard é o portal interno da Análise Group para guardar e instalar os certificados digitais dos clientes. Só a equipe entra.</li>
+                <li>Tratamos os dados da equipe (quem entra e o que faz) e os dados dos certificados dos clientes.</li>
+                <li>Usamos apenas cookies necessários para manter você conectado com segurança. Não há cookies de propaganda nem de análise de navegação.</li>
+                <li>Os dados ficam em servidor próprio da Análise Group, e os certificados ficam guardados cifrados.</li>
+                <li>Este aviso complementa a <a href="https://analisegroup.cnt.br/politica-de-privacidade/" rel="noopener">Política de Privacidade da Análise Group</a>, que traz o contato do encarregado de dados.</li>
+            </ul>
+        </section>
+
+        <h2 id="quem"><span>01</span>Quem cuida dos dados</h2>
+        <p>A controladora é a <strong>Análise Group</strong> (Neuzete Domingos Silva Pinheiro Ltda, CNPJ 08.763.404/0001-49). As regras gerais de proteção de dados da empresa estão na <a href="https://analisegroup.cnt.br/politica-de-privacidade/" rel="noopener">Política de Privacidade da Análise Group</a>. Este aviso explica o que vale especificamente para o CertGuard.</p>
+        <p>Para dúvidas ou pedidos sobre seus dados, use o canal do encarregado de dados indicado naquela política. Quem é da equipe também pode procurar o TI.</p>
+
+        <h2 id="dados"><span>02</span>Que dados tratamos</h2>
+        <h3>Da equipe que usa o portal</h3>
+        <ul>
+            <li><strong>Cadastro:</strong> nome, e-mail corporativo, departamento, nível de acesso e a carteira de clientes de cada pessoa.</li>
+            <li><strong>Acesso:</strong> data e hora de entrada e saída, endereço IP e os códigos de confirmação do login.</li>
+            <li><strong>Atividade:</strong> o que cada pessoa fez no portal, como pedir, instalar ou remover um certificado e exportar uma lista.</li>
+            <li><strong>Computadores:</strong> nome e identificador das estações vinculadas a cada pessoa, para a bandeja instalar os certificados pedidos.</li>
+        </ul>
+        <h3>Dos clientes titulares dos certificados</h3>
+        <ul>
+            <li>Nome ou razão social e CPF ou CNPJ.</li>
+            <li>Dados do certificado digital: emissor, validade, número de série e impressão digital.</li>
+            <li>O próprio arquivo do certificado e a senha dele, guardados cifrados.</li>
+        </ul>
+
+        <h2 id="finalidades"><span>03</span>Para que usamos e com que base legal</h2>
+        <ul>
+            <li><strong>Guardar, acompanhar e instalar os certificados dos clientes</strong> para prestar os serviços contábeis contratados. Base: execução de contrato (LGPD, art. 7º, V) e cumprimento de obrigações legais e regulatórias dos clientes (art. 7º, II).</li>
+            <li><strong>Avisar sobre vencimentos e renovações</strong>, para que nenhum cliente fique sem certificado válido. Base: execução de contrato (art. 7º, V).</li>
+            <li><strong>Controlar o acesso e registrar o que é feito</strong>, para proteger os certificados e saber quem usou cada um. Base: legítimo interesse na segurança da informação (art. 7º, IX) e prevenção à fraude (art. 11, II, g, quando couber).</li>
+            <li><strong>Lembrar suas preferências de tela</strong>, como tema e fundo. Ficam só no seu navegador.</li>
+        </ul>
+
+        <h2 id="compartilhamento"><span>04</span>Com quem compartilhamos</h2>
+        <p>Não vendemos nem cedemos dados. Eles só saem do portal nestes casos:</p>
+        <ul>
+            <li><strong>Microsoft:</strong> quando você escolhe entrar com a conta da Microsoft, e no envio dos e-mails de código e de aviso.</li>
+            <li><strong>SIEG:</strong> quando a integração está ligada, o certificado do cliente é enviado à SIEG para a captura de documentos fiscais em nome dele.</li>
+            <li><strong>Acessórias:</strong> o portal consulta o Acessórias para saber quais clientes estão na carteira de cada pessoa.</li>
+            <li><strong>Autoridades:</strong> quando houver obrigação legal ou ordem judicial.</li>
+        </ul>
+        <p>O portal roda em servidor próprio da Análise Group. Não usamos serviços de análise de navegação, de propaganda ou de redes sociais.</p>
+
+        <h2 id="cookies"><span>05</span>Cookies e dados guardados no navegador</h2>
+        <p>Cookies são pequenos arquivos que o site grava no seu navegador. O CertGuard usa <strong>apenas cookies estritamente necessários</strong>: sem eles não é possível entrar no portal com segurança. Por isso eles não dependem de consentimento e não podem ser desligados aqui. Nenhum deles é de terceiros.</p>
+        <div class="pv-rolagem">
+        <table class="pv-tabela">
+            <caption>Cookies do CertGuard</caption>
+            <thead><tr><th scope="col">Nome</th><th scope="col">Para que serve</th><th scope="col">Duração</th></tr></thead>
+            <tbody>
+                <tr><td><code>cg_sessao</code></td><td>Mantém você conectado. O conteúdo não pode ser lido por scripts da página.</td><td>Até sair, no máximo 24 horas</td></tr>
+                <tr><td><code>cg_csrf</code></td><td>Impede que outro site faça ações no portal em seu nome.</td><td>Igual à sessão</td></tr>
+                <tr><td><code>cg_confia</code></td><td>Lembra este navegador para não pedir o código de confirmação a cada entrada, quando você marca essa opção.</td><td>7 dias</td></tr>
+                <tr><td><code>cg_ms</code></td><td>Protege a volta do login com a conta da Microsoft.</td><td>10 minutos</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <p>O portal também guarda no armazenamento local do navegador algumas informações que <strong>não são enviadas a ninguém</strong>: o tema e o fundo que você escolheu, seu nível de acesso e e-mail para montar o menu, uma cópia do seu perfil para a tela abrir mais rápido e se você já viu o aviso de cookies. Avisos de uma única vez ficam no armazenamento da aba e somem ao fechá-la.</p>
+        <p>Para apagar tudo, use a opção de limpar os dados do site nas configurações do navegador. Você vai precisar entrar de novo.</p>
+
+        <h2 id="seguranca"><span>06</span>Como protegemos</h2>
+        <ul>
+            <li>Conexão sempre cifrada (HTTPS).</li>
+            <li>Entrada com senha e código de confirmação, ou pela conta da Microsoft.</li>
+            <li>Arquivos e senhas dos certificados guardados cifrados, com chaves que ficam fora do banco de dados.</li>
+            <li>Cada pessoa só vê o que o nível de acesso dela permite.</li>
+            <li>A instalação nas estações só acontece em computadores aprovados, e cada instalação fica registrada.</li>
+        </ul>
+
+        <h2 id="retencao"><span>07</span>Por quanto tempo guardamos</h2>
+        <ul>
+            <li><strong>Certificados:</strong> enquanto o cliente estiver na carteira da Análise Group. Certificados vencidos ou retirados do acervo saem do cofre, e a bandeja tira das estações os que saíram da carteira.</li>
+            <li><strong>Registros de atividade e de instalação:</strong> pelo prazo de retenção definido pelo TI. Quando há prazo, são apagados automaticamente ao fim dele.</li>
+            <li><strong>Contas da equipe:</strong> enquanto a pessoa trabalhar na Análise Group. Ao sair, a conta é desativada pelo TI, ou sozinha quando a pessoa sai do Acessórias.</li>
+            <li>Dados exigidos por lei ou necessários para defesa em processos podem ser guardados por mais tempo, como prevê o art. 16 da LGPD.</li>
+        </ul>
+
+        <h2 id="direitos"><span>08</span>Seus direitos</h2>
+        <p>Pela LGPD (art. 18), você pode pedir, sem custo:</p>
+        <ul>
+            <li>confirmação de que tratamos seus dados e acesso a eles;</li>
+            <li>correção de dados incompletos, inexatos ou desatualizados;</li>
+            <li>anonimização, bloqueio ou eliminação de dados desnecessários ou excessivos;</li>
+            <li>portabilidade dos dados;</li>
+            <li>informação sobre com quem compartilhamos.</li>
+        </ul>
+        <p>Faça o pedido pelo canal do encarregado de dados indicado na <a href="https://analisegroup.cnt.br/politica-de-privacidade/" rel="noopener">Política de Privacidade da Análise Group</a>. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+
+        <h2 id="alteracoes"><span>09</span>Alterações neste aviso</h2>
+        <p>Quando este aviso mudar, a data no topo da página muda junto e o aviso de cookies aparece de novo para todos.</p>
+
+        <p class="pv-rodape">© Análise Group. CertGuard Análise, uso interno restrito.</p>
+    </main>
+</div>
+
+<script nonce="{{ request.state.nonce }}">
+    /* Marca no índice a seção que está na tela. */
+    (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll(".pv-indice a"));
+        if (!("IntersectionObserver" in window) || !links.length) return;
+        var obs = new IntersectionObserver(function (entradas) {
+            entradas.forEach(function (e) {
+                if (!e.isIntersecting) return;
+                links.forEach(function (a) { a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + e.target.id)); });
+            });
+        }, { rootMargin: "0px 0px -70% 0px" });
+        links.forEach(function (a) { var alvo = document.querySelector(a.getAttribute("href")); if (alvo) obs.observe(alvo); });
+    })();
+</script>
+</body>
+</html>

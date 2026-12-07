@@ -97,7 +97,7 @@ def test_paginas_guardadas_sao_as_do_menu() -> None:
     html = {getattr(r, "path", "") for r in app.routes
             if "GET" in getattr(r, "methods", set())
             and getattr(getattr(r, "response_class", None), "__name__", "") == "HTMLResponse"}
-    assert html - {"/login"} == set(sessao_cookie.PAGINAS), "página nova sem a cerca do servidor (ou cerca sobrando)"
+    assert html - {"/login", "/privacidade"} == set(sessao_cookie.PAGINAS), "página nova sem a cerca do servidor (ou cerca sobrando)"
 
 
 def test_o_token_nao_volta_no_corpo_do_login(client: TestClient, banco: _Fake) -> None:

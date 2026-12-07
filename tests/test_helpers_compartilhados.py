@@ -114,8 +114,8 @@ def test_ui_common_carrega_antes_do_script_da_pagina() -> None:
         html = f.read_text(encoding="utf-8")
         pos_comum = html.find("ui-common.js")
         if pos_comum == -1:
-            # Só o login não usa nada de ui-common.js.
-            assert f.name == "login.html", f"{f.name} não carrega ui-common.js"
+            # Só as páginas públicas (login e privacidade) não usam ui-common.js.
+            assert f.name in ("login.html", "privacidade.html"), f"{f.name} não carrega ui-common.js"
             continue
 
         # O script da página é o primeiro `<script>` SEM `src` — algumas telas

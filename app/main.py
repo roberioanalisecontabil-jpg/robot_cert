@@ -579,6 +579,12 @@ def pagina_login(request: Request) -> HTMLResponse:
     })
 
 
+@app.get("/privacidade", response_class=HTMLResponse)
+def pagina_privacidade(request: Request) -> HTMLResponse:
+    # Pública como o /login: quem ainda não entrou precisa poder ler.
+    return templates.TemplateResponse(request=request, name="privacidade.html", context={})
+
+
 @app.get("/usuarios", response_class=HTMLResponse)
 def pagina_usuarios(request: Request) -> HTMLResponse:
     # As abas são links (?aba=…): sem JavaScript a página abre já na aba pedida.
