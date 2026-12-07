@@ -1,105 +1,205 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   Dashboard no Águia DS (24/09/2026) — CSS só desta tela (prefixo .cg-dash-)
+   Dashboard no Águia DS — CSS só desta tela (prefixo .cg-dash- e .cg-folha)
 
    Carrega DEPOIS de aguia-tokens, aguia-components, aguia-ponte e
-   aguia-listas (esta última pelo shell comum: .cg-painel, .cg-status,
-   .cg-btn__rotulo). Componentes reaproveitáveis (barras, link com seta,
-   lista rótulo/valor) vivem em aguia-components.css, não aqui.
+   aguia-listas. Componentes reaproveitáveis (barras, link com seta, lista
+   rótulo/valor) vivem em aguia-components.css, não aqui.
 
-   O problema da tela não era visual, era de leitura: números pintados de
-   vermelho e verde sem dizer se aquilo é bom ou ruim, cartões de 3 e de 17
-   linhas na mesma grade deixando buracos, e nenhum caminho para resolver o
-   que cada número mostra. Daí: estado escrito no cabeçalho, no máximo seis
-   linhas por cartão, cartões esticados na altura da linha, e um link no pé.
+   Folha única (07/12/2026). A versão de cartões (24/09 e 26/10) tinha nove
+   caixas do mesmo peso, seis com o mesmo selo "Atenção", e buracos onde um
+   cartão curto esticava até a altura do vizinho. Agora o dashboard é UMA
+   folha do Águia (a "Mesa de Cartório": folha branca sobre o tampo), dividida
+   por fios finos como um livro de registro:
+     1. faixa "Validade": vencimentos (o propósito do produto) em destaque,
+        renovações ao lado;
+     2. grade de fios com os seis painéis de operação e infraestrutura;
+     3. atividade por usuário no pé, na largura toda.
+   O número é o que manda (Exo grande, tabular); o título vira overline
+   numerada; o estado é ponto + palavra, não selo.
    ══════════════════════════════════════════════════════════════════════════ */
 
-/* Barra de período: "Atualizado em" à esquerda, período + Atualizar à
-   direita, numa linha. Sem a linha tracejada — o respiro já separa. */
-.cg-dash-barra {
+/* ── Topo: veredito à esquerda, período à direita ───────────────────────── */
+
+.cg-dash-topo {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    gap: var(--space-3) var(--space-4);
+    align-items: flex-end;
+    gap: var(--space-4) var(--space-6);
     flex-wrap: wrap;
 }
+.cg-dash-topo__texto { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.cg-dash-topo .ag-page__title { margin: 0; }
+
+.cg-dash-saude {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    max-width: 60rem;
+}
+.cg-dash-saude[hidden] { display: none; }
+.cg-dash-saude__ponto {
+    display: inline-block;
+    vertical-align: 0.05em;
+    margin-right: var(--space-2);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--ink-300);
+}
+.cg-dash-saude strong { color: var(--text-primary); font-weight: 600; }
+.cg-dash-saude--ok .cg-dash-saude__ponto { background: var(--success-500); }
+.cg-dash-saude--acompanhar .cg-dash-saude__ponto { background: var(--warning-500); }
+.cg-dash-saude--atencao .cg-dash-saude__ponto { background: var(--danger-500); }
+
+.cg-dash-barra {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0;
+}
+.cg-dash-barra__controles { display: flex; align-items: center; gap: var(--space-2); }
+.cg-dash-barra .ag-field { margin: 0; }
+.cg-dash-barra .ag-select { width: auto; min-width: 11rem; }
 .cg-dash-barra__status {
     margin: 0;
     font-size: var(--text-xs);
     color: var(--text-muted);
-    min-width: 0;
+    font-variant-numeric: tabular-nums;
 }
-.cg-dash-barra__controles {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex: none;
-}
-.cg-dash-barra .ag-field { margin: 0; }
-.cg-dash-barra .ag-select { width: auto; min-width: 11rem; }
+.cg-dash-barra__status:empty { display: none; }
 
-/* Grade: colunas de no mínimo 20rem, cartões esticados na altura da linha;
-   a nota e o link vão para o pé com margin-top:auto. */
-.cg-dash-grade {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
-    gap: var(--space-4);
-    align-items: stretch;
+/* ── A folha ─────────────────────────────────────────────────────────────
+   Os fios saem de box-shadow nas células, para a esquerda e para cima; a
+   folha corta o que passa da borda (overflow hidden). Assim a grade fica
+   certa com 1, 2 ou 3 colunas sem regra por posição e sem célula fantasma. */
+
+.cg-folha {
+    padding: 0;
+    overflow: hidden;
+    counter-reset: painel;
 }
+.cg-folha__faixa,
+.cg-folha__grade {
+    display: grid;
+}
+.cg-folha__faixa { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.cg-folha__grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
 .cg-dash-card {
+    counter-increment: painel;
     display: flex;
     flex-direction: column;
-    padding: var(--space-5) var(--space-6);
+    gap: var(--space-2);
     min-width: 0;
+    padding: var(--space-3) var(--space-4);
+    box-shadow: -1px 0 0 var(--border-subtle), 0 -1px 0 var(--border-subtle);
 }
-.cg-dash-card--largo { grid-column: 1 / -1; }
+/* A faixa de validade é a primeira leitura: um pouco mais de respiro. */
+.cg-folha__faixa .cg-dash-card { padding-block: var(--space-4); }
+.cg-dash-card--destaque { padding-inline: var(--space-5); }
+.cg-dash-card--largo { padding: var(--space-3) var(--space-5) var(--space-4); }
+.cg-folha__grade .cg-dash-card:first-child,
+.cg-folha__grade .cg-dash-card:nth-child(3n + 1) { padding-inline-start: var(--space-5); }
 
+/* Cabeçalho: overline numerada à esquerda, estado à direita. */
 .cg-dash-card__cab {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-3);
-    margin-bottom: var(--space-3);
 }
-.cg-dash-card__cab .ag-card__title { font-size: var(--text-base); }
+.cg-dash-card__titulo {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: 0;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-overline);
+    font-weight: 700;
+    line-height: var(--lh-normal);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+.cg-dash-card__titulo::before {
+    content: counter(painel, decimal-leading-zero);
+    content: counter(painel, decimal-leading-zero) / "";
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--text-brand);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Estado escrito: ponto + palavra. A cor fica no ponto e no texto 700. */
 .cg-dash-card__estado:empty { display: none; }
+.cg-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.cg-estado::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.cg-estado--atencao { color: var(--danger-700); }
+.cg-estado--acompanhar { color: var(--warning-700); }
+.cg-estado--ok { color: var(--success-700); }
+/* Ponto no degrau 500: no escuro os 700 são quase brancos e o ponto perdia a cor. */
+.cg-estado--atencao::before { background: var(--danger-500); }
+.cg-estado--acompanhar::before { background: var(--warning-500); }
+.cg-estado--ok::before { background: var(--success-500); }
 
 .cg-dash-card__corpo {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-width: 0;
 }
 .cg-dash-card__pe {
-    margin-top: auto;
-    padding-top: var(--space-3);
+    margin-top: var(--space-1);
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
 }
+.cg-dash-card__pe:not(:has(> :not(:empty))) { display: none; }
+.cg-dash-card__links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
 .cg-dash-card__nota {
     margin: 0;
     font-size: var(--text-xs);
     color: var(--text-muted);
     line-height: var(--lh-normal);
+    max-width: 52ch;
 }
 .cg-dash-card__nota:empty { display: none; }
 
-/* O número principal: sempre tinta primária. O estado vai no badge do
-   cabeçalho, escrito. */
+/* ── O número ──────────────────────────────────────────────────────────── */
+
 .cg-numerao {
     margin: 0;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: var(--text-4xl);
-    line-height: var(--lh-tight);
-    letter-spacing: var(--tracking-tight);
+    font-size: var(--text-2xl);
+    line-height: 1;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
 }
+.cg-dash-card--destaque .cg-numerao { font-size: var(--text-4xl); letter-spacing: -0.03em; }
 .cg-numerao__sub {
     margin: var(--space-1) 0 0;
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     color: var(--text-secondary);
+    max-width: 44ch;
 }
 .cg-numerao__quem {
     margin: var(--space-1) 0 0;
@@ -109,82 +209,55 @@
 .cg-numerao__quem:empty { display: none; }
 .cg-dash-dupla { display: flex; gap: var(--space-8); flex-wrap: wrap; }
 
-/* ── Leitura de painel (26/10/2026) ───────────────────────────────────
-   Ideia de um painel de widgets: linha de saúde no topo, número de ordem
-   em cada cartão, métricas curtas e um gráfico próprio por cartão. Cores
-   e fontes continuam do Águia; o número de ordem é decorativo. */
-
-.cg-dash-barra__esq { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.cg-dash-saude {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--text-primary);
+/* Vencimentos: número à esquerda, régua à direita, na mesma linha. */
+.cg-dash-card--destaque .cg-dash-card__corpo {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-8);
 }
-.cg-dash-saude:empty, .cg-dash-saude[hidden] { display: none; }
-.cg-dash-saude__ponto {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex: none;
-    background: var(--ink-300);
-}
-.cg-dash-saude--ok .cg-dash-saude__ponto { background: var(--success-500); }
-.cg-dash-saude--acompanhar .cg-dash-saude__ponto { background: var(--warning-500); }
-.cg-dash-saude--atencao .cg-dash-saude__ponto { background: var(--danger-500); }
+.cg-dash-card--destaque .cg-dash-card__corpo > div:first-child { flex: none; }
 
-.cg-dash-grade { counter-reset: painel; }
-.cg-dash-card { counter-increment: painel; }
-.cg-dash-card__cab .ag-card__title { flex: 1; min-width: 0; }
-.cg-dash-card__cab::before {
-    content: counter(painel, decimal-leading-zero);
-    content: counter(painel, decimal-leading-zero) / "";
-    order: -1;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-}
-
-/* Métricas curtas lado a lado: valor em mono, rótulo apagado embaixo. */
+/* Métricas curtas lado a lado: valor em Exo, rótulo apagado embaixo. */
 .cg-metricas {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3) var(--space-6);
+    gap: var(--space-1) var(--space-5);
     margin: 0;
-    padding: 0;
+    padding: var(--space-2) 0 0;
+    border-top: var(--bw-1) solid var(--border-subtle);
     list-style: none;
 }
-.cg-metricas__item { display: flex; flex-direction: column; min-width: 0; }
+.cg-metricas__item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cg-metricas__valor {
-    font-family: var(--font-mono);
-    font-size: var(--text-lg);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 700;
+    line-height: var(--lh-tight);
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
 }
 .cg-metricas__valor--zero { color: var(--text-muted); }
 .cg-metricas__rotulo { font-size: var(--text-xs); color: var(--text-secondary); }
 
-/* Colunas por faixa: o valor fica escrito em cima de cada coluna, então o
-   gráfico também é a lista. Faixas de problema em vermelho, o resto em ouro. */
+/* ── Régua de vencimentos ──────────────────────────────────────────────
+   O valor fica escrito em cima de cada coluna: o gráfico também é a lista.
+   Faixas de problema em vermelho, o resto em ouro. */
 .cg-colunas {
+    flex: 1;
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--space-2);
+    max-width: 28rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 .cg-colunas__item { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; }
 .cg-colunas__valor {
-    font-family: var(--font-mono);
+    font-family: var(--font-display);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 700;
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
 }
@@ -194,7 +267,7 @@
     align-items: flex-end;
     width: 100%;
     max-width: 2rem;
-    height: 4.5rem;
+    height: 3.25rem;
     border-radius: var(--radius-sm);
     background: var(--bg-surface-alt);
     overflow: hidden;
@@ -204,27 +277,32 @@
     min-height: 3px;
     border-radius: var(--radius-sm);
     background: var(--grad-gold);
+    transform-origin: bottom;
+    animation: cg-cresce 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .cg-colunas__item--risco .cg-colunas__barra { background: var(--danger-500); }
 .cg-colunas__barra--zero { min-height: 0; }
 /* Fora da escala: só o número; o trilho tracejado diz "sem barra", não "zero". */
-.cg-colunas__trilho--fora { background: none; border: 1px dashed var(--border-default, var(--ink-300)); }
+.cg-colunas__trilho--fora { background: none; border: 1px dashed var(--border-strong, var(--ink-300)); }
 .cg-colunas__rotulo {
     font-size: var(--text-xs);
     color: var(--text-secondary);
     text-align: center;
     white-space: nowrap;
 }
+.cg-colunas__item--risco .cg-colunas__rotulo { color: var(--danger-700); font-weight: 600; }
+
+@keyframes cg-cresce { from { transform: scaleY(0); } }
 
 /* Alertas: o rótulo de 6rem do Águia quebrava "Certificado novo" em duas linhas. */
 .cg-dash-card .ag-barchart__row { grid-template-columns: minmax(3.5rem, 9.5rem) minmax(0, 1fr) auto; }
 
 /* Anel de proporção com o número no centro e a explicação ao lado. */
-.cg-anel-bloco { display: flex; align-items: center; gap: var(--space-4); }
-.cg-anel { position: relative; flex: none; width: 5.5rem; height: 5.5rem; }
+.cg-anel-bloco { display: flex; align-items: center; gap: var(--space-3); }
+.cg-anel { position: relative; flex: none; width: 3.25rem; height: 3.25rem; }
 .cg-anel svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.cg-anel__trilho { fill: none; stroke: var(--bg-surface-alt); stroke-width: 3.2; }
-.cg-anel__arco { fill: none; stroke: var(--gold-500); stroke-width: 3.2; stroke-linecap: round; }
+.cg-anel__trilho { fill: none; stroke: var(--bg-surface-alt); stroke-width: 2.6; }
+.cg-anel__arco { fill: none; stroke: var(--gold-500); stroke-width: 2.6; stroke-linecap: round; }
 .cg-anel__centro {
     position: absolute;
     inset: 0;
@@ -232,13 +310,14 @@
     place-items: center;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: var(--text-lg);
+    font-size: var(--text-xs);
+    letter-spacing: 0;
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
 }
 .cg-anel-bloco .cg-numerao__sub { margin: 0; }
 
-/* Erro só no cartão que falhou; os outros seguem. */
+/* Erro só no painel que falhou; os outros seguem. */
 .cg-dash-card__erro {
     display: flex;
     gap: var(--space-2);
@@ -255,25 +334,61 @@
 
 /* .cg-valor-aviso mora em aguia-components.css: o Instalador também usa. */
 
-/* Tabela de atividade: ocupa a largura do cartão, sem moldura própria. */
+/* Tabela de atividade: ocupa a largura da folha, sem moldura própria. */
 .cg-tabela-atividade { margin-top: var(--space-2); }
 .cg-tabela-atividade .num { white-space: nowrap; }
 .cg-tabela-atividade .cg-col-resumo { display: none; }
 .cg-tabela-atividade .cg-col-quando { white-space: nowrap; color: var(--text-secondary); }
-.cg-dash-card .ag-table-scroll { overflow: visible; }
+/* A folha corta o que passa (overflow hidden): a tabela rola por conta própria. */
+.cg-dash-card .ag-table-scroll { overflow-x: auto; border: 0; }
 .cg-dash-card .ag-table th:first-child, .cg-dash-card .ag-table td:first-child { padding-inline-start: 0; }
 .cg-dash-card .ag-table th:last-child, .cg-dash-card .ag-table td:last-child { padding-inline-end: 0; }
+.cg-dash-card .ag-table thead th { background: transparent; border-bottom: var(--bw-1) solid var(--border-default); }
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-colunas__barra { animation: none; }
+}
+
+/* ── Larguras ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 1180px) {
+    .cg-folha__faixa { grid-template-columns: minmax(0, 1fr); }
+    .cg-folha__grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cg-folha__grade .cg-dash-card:nth-child(3n + 1) { padding-inline-start: var(--space-4); }
+    .cg-folha__grade .cg-dash-card:nth-child(2n + 1) { padding-inline-start: var(--space-5); }
+}
+
+@media (max-width: 900px) {
+    .cg-dash-card--destaque .cg-dash-card__corpo { flex-direction: column; align-items: stretch; }
+    .cg-colunas { max-width: none; }
+}
 
 @media (max-width: 640px) {
-    .cg-dash-barra { align-items: stretch; }
+    .cg-dash-topo { align-items: stretch; }
+    .cg-dash-barra { align-items: stretch; width: 100%; }
     /* Dois controles curtos lado a lado, não empilhados em largura total. */
-    .cg-dash-barra__controles {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        width: 100%;
-    }
+    .cg-dash-barra__controles { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
     .cg-dash-barra .ag-select { width: 100%; min-width: 0; }
-    .cg-dash-card { padding: var(--space-4) var(--space-5); }
+    /* Ao lado do sanduíche sobra pouco: "Atualizar" fica só no ícone (o
+       rótulo segue para leitor de tela) e o período cabe inteiro. */
+    #btnDashRefresh { padding-inline: var(--space-3); }
+    #btnDashRefresh .cg-btn__rotulo {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .cg-folha__grade { grid-template-columns: minmax(0, 1fr); }
+    .cg-dash-card,
+    .cg-dash-card--destaque,
+    .cg-dash-card--largo,
+    .cg-folha__faixa .cg-dash-card,
+    .cg-folha__grade .cg-dash-card:nth-child(n) { padding: var(--space-3) var(--space-4); }
+    .cg-colunas { gap: var(--space-1); }
+    .cg-colunas__trilho { height: 3rem; }
     .cg-dash-dupla { gap: var(--space-6); }
 
     /* A tabela de atividade vira blocos: nome e e-mail em cima, a última

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/static/aguia-components.css?v=alinhamento-2026-11-23" />
   <link rel="stylesheet" href="/static/aguia-ponte.css?v=aguia-2026-09" />
   <link rel="stylesheet" href="/static/aguia-listas.css?v=alinhamento-2026-11-23" />
-  <link rel="stylesheet" href="/static/aguia-dashboard.css?v=alinhamento-2026-11-23" />
+  <link rel="stylesheet" href="/static/aguia-dashboard.css?v=folha-2026-12-07" />
   <link rel="stylesheet" href="/static/fluidez.css?v=sino-direita-2026-11-25" />
 </head>
 <body class="cg-aguia" data-so-admin="1">
@@ -23,143 +23,151 @@
   {% include "_sidebar.html" %}
 
   <main class="main-content cg-painel" id="main-content">
-    <header class="ag-page__head">
-      <h1 class="ag-page__title">Dashboard</h1>
-      <p class="ag-page__lead">Saúde do acervo, do agente e das instalações no período escolhido.</p>
+    <!-- Folha única (07/12/2026): o dashboard é um documento, não uma
+         parede de caixas. Topo com o veredito (linha de saúde) e o período;
+         depois a faixa "Validade" (vencimentos + renovações), que é o
+         propósito do produto; depois a grade de fios com o resto, e a
+         atividade por usuário no pé. Ids e links são os de antes: o JS e os
+         testes dependem deles. -->
+    <header class="ag-page__head cg-dash-topo">
+      <div class="cg-dash-topo__texto">
+        <h1 class="ag-page__title">Dashboard</h1>
+        <p class="cg-dash-saude" id="dashSaude" hidden><span class="cg-dash-saude__ponto" aria-hidden="true"></span><span id="dashSaudeTexto"></span></p>
+      </div>
+      <!-- Formulário GET de verdade: o período viaja na URL. Com JS, mudar o
+           select recarrega os dados sem sair da página; sem JS, "Aplicar"
+           recarrega com ?dias=. "Atualizar" só reconsulta: contorno. -->
+      <form class="cg-dash-barra" id="form-periodo" method="get" action="/dashboard">
+        <div class="cg-dash-barra__controles">
+          <div class="ag-field">
+            <label class="ag-label cg-sr-only" for="dashDias">Período</label>
+            <select class="ag-select" name="dias" id="dashDias">
+              <option value="7">Últimos 7 dias</option>
+              <option value="30" selected>Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+              <option value="365">Último ano</option>
+            </select>
+          </div>
+          <noscript><button type="submit" class="ag-btn ag-btn--outline">Aplicar</button></noscript>
+          <button type="button" id="btnDashRefresh" class="ag-btn ag-btn--outline">
+            <svg class="ag-icon" id="btnDashIcone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            <span class="ag-spin" id="btnDashSpin" hidden aria-hidden="true"></span>
+            <span class="cg-btn__rotulo" id="btnDashRotulo">Atualizar</span>
+          </button>
+        </div>
+        <p class="cg-dash-barra__status" id="dashStatus" aria-live="polite"></p>
+      </form>
     </header>
 
-    <!-- Formulário GET de verdade: o período viaja na URL. Com JS, mudar o
-         select recarrega os dados sem sair da página; sem JS, "Aplicar"
-         recarrega com ?dias=. "Atualizar" só reconsulta: contorno. -->
-    <form class="cg-dash-barra" id="form-periodo" method="get" action="/dashboard">
-      <div class="cg-dash-barra__esq">
-        <p class="cg-dash-saude" id="dashSaude" hidden><span class="cg-dash-saude__ponto" aria-hidden="true"></span><span id="dashSaudeTexto"></span></p>
-        <p class="cg-dash-barra__status" id="dashStatus" aria-live="polite"></p>
+    <!-- Enquanto carrega, a folha fica esmaecida com aria-busy e o conteúdo
+         anterior continua visível. -->
+    <div class="ag-card cg-folha" id="painelGrid">
+      <div class="cg-folha__faixa">
+        <section class="cg-dash-card cg-dash-card--destaque" id="card-vencimentos" aria-labelledby="t-vencimentos">
+          <div class="cg-dash-card__cab">
+            <h2 class="cg-dash-card__titulo" id="t-vencimentos">Vencimentos</h2>
+            <span class="cg-dash-card__estado" id="e-vencimentos"></span>
+          </div>
+          <div class="cg-dash-card__corpo" id="pVencimento"><p class="cg-dash-card__vazio">Carregando…</p></div>
+          <div class="cg-dash-card__pe">
+            <p class="cg-dash-card__nota" id="nVencimento"></p>
+            <div class="cg-dash-card__links">
+              <a class="ag-link-seta" href="/?status=prestes_vencer">Ver os que vencem em 30 dias <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+              <a class="ag-link-seta" href="/?status=vencidos">Ver vencidos <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Renovações carrega por conta própria: precisa de dois snapshots
+             completos (~1 MB) contra as poucas dezenas de KB dos outros. -->
+        <section class="cg-dash-card cg-dash-card--lateral" id="card-renovacoes" aria-labelledby="t-renovacoes">
+          <div class="cg-dash-card__cab">
+            <h2 class="cg-dash-card__titulo" id="t-renovacoes">Renovações</h2>
+            <span class="cg-dash-card__estado" id="e-renovacoes"></span>
+          </div>
+          <div class="cg-dash-card__corpo" id="pRenovacoes"><p class="cg-dash-card__vazio">Carregando…</p></div>
+          <div class="cg-dash-card__pe">
+            <p class="cg-dash-card__nota" id="nRenovacoes"></p>
+          </div>
+        </section>
       </div>
-      <div class="cg-dash-barra__controles">
-        <div class="ag-field">
-          <label class="ag-label cg-sr-only" for="dashDias">Período</label>
-          <select class="ag-select" name="dias" id="dashDias">
-            <option value="7">Últimos 7 dias</option>
-            <option value="30" selected>Últimos 30 dias</option>
-            <option value="90">Últimos 90 dias</option>
-            <option value="365">Último ano</option>
-          </select>
-        </div>
-        <noscript><button type="submit" class="ag-btn ag-btn--outline">Aplicar</button></noscript>
-        <button type="button" id="btnDashRefresh" class="ag-btn ag-btn--outline">
-          <svg class="ag-icon" id="btnDashIcone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-          <span class="ag-spin" id="btnDashSpin" hidden aria-hidden="true"></span>
-          <span class="cg-btn__rotulo" id="btnDashRotulo">Atualizar</span>
-        </button>
+
+      <div class="cg-folha__grade">
+        <section class="cg-dash-card" id="card-instalacoes" aria-labelledby="t-instalacoes">
+          <div class="cg-dash-card__cab">
+            <h2 class="cg-dash-card__titulo" id="t-instalacoes">Instalações</h2>
+            <span class="cg-dash-card__estado" id="e-instalacoes"></span>
+          </div>
+          <div class="cg-dash-card__corpo" id="pInstalacao"><p class="cg-dash-card__vazio">Carregando…</p></div>
+          <div class="cg-dash-card__pe">
+            <p class="cg-dash-card__nota" id="nInstalacao"></p>
+            <a class="ag-link-seta" href="/auditoria?aba=trilha">Ver instalações <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          </div>
+        </section>
+
+        <section class="cg-dash-card" id="card-acesso" aria-labelledby="t-acesso">
+          <div class="cg-dash-card__cab">
+            <h2 class="cg-dash-card__titulo" id="t-acesso">Acesso</h2>
+            <span class="cg-dash-card__estado" id="e-acesso"></span>
+          </div>
+          <div class="cg-dash-card__corpo" id="pAcesso"><p class="cg-dash-card__vazio">Carregando…</p></div>
+          <div class="cg-dash-card__pe">
+            <p class="cg-dash-card__nota" id="nAcesso"></p>
+            <a class="ag-link-seta" href="/carteiras">Ver carteiras <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          </div>
+        </section>
+
+        <section class="cg-dash-card" id="card-cofre" aria-labelledby="t-cofre">
+          <div class="cg-dash-card__cab">
+            <h2 class="cg-dash-card__titulo" id="t-cofre">Cofre</h2>
+            <span class="cg-dash-card__estado" id="e-cofre"></span>
+          </div>
+          <div class="cg-dash-card__corpo" id="pCofre"><p class="cg-dash-card__vazio">Carregando…</p></div>
+          <div class="cg-dash-card__pe">
+            <p class="cg-dash-card__nota" id="nCofre"></p>
+            <a class="ag-link-seta" href="/">Ver acervo <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          </div>
+        </section>
+
+        <section class="cg-dash-card" id="card-acervo" aria-labelledby="t-acervo">
+          <div class="cg-dash-card__cab">
+            <h2 class="cg-dash-card__titulo" id="t-acervo">Acervo ilegível</h2>
+            <span class="cg-dash-card__estado" id="e-acervo"></span>
+          </div>
+          <div class="cg-dash-card__corpo" id="pAcervo"><p class="cg-dash-card__vazio">Carregando…</p></div>
+          <div class="cg-dash-card__pe">
+            <p class="cg-dash-card__nota" id="nAcervo"></p>
+            <a class="ag-link-seta" href="/historico?status=ilegivel">Ver arquivos ilegíveis <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          </div>
+        </section>
+
+        <section class="cg-dash-card" id="card-agente" aria-labelledby="t-agente">
+          <div class="cg-dash-card__cab">
+            <h2 class="cg-dash-card__titulo" id="t-agente">Agente</h2>
+            <span class="cg-dash-card__estado" id="e-agente"></span>
+          </div>
+          <div class="cg-dash-card__corpo" id="pAgente"><p class="cg-dash-card__vazio">Carregando…</p></div>
+          <div class="cg-dash-card__pe">
+            <p class="cg-dash-card__nota" id="nAgente"></p>
+          </div>
+        </section>
+
+        <section class="cg-dash-card" id="card-alertas" aria-labelledby="t-alertas">
+          <div class="cg-dash-card__cab">
+            <h2 class="cg-dash-card__titulo" id="t-alertas">Alertas</h2>
+            <span class="cg-dash-card__estado" id="e-alertas"></span>
+          </div>
+          <div class="cg-dash-card__corpo" id="pAlertas"><p class="cg-dash-card__vazio">Carregando…</p></div>
+          <div class="cg-dash-card__pe">
+            <p class="cg-dash-card__nota" id="nAlertas"></p>
+            <a class="ag-link-seta" href="/acompanhamento?aba=enviados">Ver avisos enviados <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          </div>
+        </section>
       </div>
-    </form>
 
-    <!-- Ordem: do que pede ação para o que é contexto. Atividade por último,
-         na linha inteira. Enquanto carrega, a grade fica esmaecida com
-         aria-busy e o conteúdo anterior continua visível. -->
-    <div class="cg-dash-grade" id="painelGrid">
-      <section class="ag-card cg-dash-card" id="card-vencimentos" aria-labelledby="t-vencimentos">
+      <section class="cg-dash-card cg-dash-card--largo" id="card-atividade" aria-labelledby="t-atividade">
         <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-vencimentos">Vencimentos</h2>
-          <span class="cg-dash-card__estado" id="e-vencimentos"></span>
-        </div>
-        <div class="cg-dash-card__corpo" id="pVencimento"><p class="cg-dash-card__vazio">Carregando…</p></div>
-        <div class="cg-dash-card__pe">
-          <p class="cg-dash-card__nota" id="nVencimento"></p>
-          <a class="ag-link-seta" href="/?status=prestes_vencer">Ver os que vencem em 30 dias <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-          <a class="ag-link-seta" href="/?status=vencidos">Ver vencidos <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-        </div>
-      </section>
-
-      <section class="ag-card cg-dash-card" id="card-acervo" aria-labelledby="t-acervo">
-        <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-acervo">Acervo ilegível</h2>
-          <span class="cg-dash-card__estado" id="e-acervo"></span>
-        </div>
-        <div class="cg-dash-card__corpo" id="pAcervo"><p class="cg-dash-card__vazio">Carregando…</p></div>
-        <div class="cg-dash-card__pe">
-          <p class="cg-dash-card__nota" id="nAcervo"></p>
-          <a class="ag-link-seta" href="/historico?status=ilegivel">Ver arquivos ilegíveis <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-        </div>
-      </section>
-
-      <section class="ag-card cg-dash-card" id="card-acesso" aria-labelledby="t-acesso">
-        <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-acesso">Acesso</h2>
-          <span class="cg-dash-card__estado" id="e-acesso"></span>
-        </div>
-        <div class="cg-dash-card__corpo" id="pAcesso"><p class="cg-dash-card__vazio">Carregando…</p></div>
-        <div class="cg-dash-card__pe">
-          <p class="cg-dash-card__nota" id="nAcesso"></p>
-          <a class="ag-link-seta" href="/carteiras">Ver carteiras <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-        </div>
-      </section>
-
-      <section class="ag-card cg-dash-card" id="card-instalacoes" aria-labelledby="t-instalacoes">
-        <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-instalacoes">Instalações</h2>
-          <span class="cg-dash-card__estado" id="e-instalacoes"></span>
-        </div>
-        <div class="cg-dash-card__corpo" id="pInstalacao"><p class="cg-dash-card__vazio">Carregando…</p></div>
-        <div class="cg-dash-card__pe">
-          <p class="cg-dash-card__nota" id="nInstalacao"></p>
-          <a class="ag-link-seta" href="/auditoria?aba=trilha">Ver instalações <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-        </div>
-      </section>
-
-      <section class="ag-card cg-dash-card" id="card-cofre" aria-labelledby="t-cofre">
-        <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-cofre">Cofre</h2>
-          <span class="cg-dash-card__estado" id="e-cofre"></span>
-        </div>
-        <div class="cg-dash-card__corpo" id="pCofre"><p class="cg-dash-card__vazio">Carregando…</p></div>
-        <div class="cg-dash-card__pe">
-          <p class="cg-dash-card__nota" id="nCofre"></p>
-          <a class="ag-link-seta" href="/">Ver acervo <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-        </div>
-      </section>
-
-      <section class="ag-card cg-dash-card" id="card-agente" aria-labelledby="t-agente">
-        <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-agente">Agente</h2>
-          <span class="cg-dash-card__estado" id="e-agente"></span>
-        </div>
-        <div class="cg-dash-card__corpo" id="pAgente"><p class="cg-dash-card__vazio">Carregando…</p></div>
-        <div class="cg-dash-card__pe">
-          <p class="cg-dash-card__nota" id="nAgente"></p>
-
-        </div>
-      </section>
-
-      <!-- Renovações carrega por conta própria: precisa de dois snapshots
-           completos (~1 MB) contra as poucas dezenas de KB dos outros. -->
-      <section class="ag-card cg-dash-card" id="card-renovacoes" aria-labelledby="t-renovacoes">
-        <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-renovacoes">Renovações</h2>
-          <span class="cg-dash-card__estado" id="e-renovacoes"></span>
-        </div>
-        <div class="cg-dash-card__corpo" id="pRenovacoes"><p class="cg-dash-card__vazio">Carregando…</p></div>
-        <div class="cg-dash-card__pe">
-          <p class="cg-dash-card__nota" id="nRenovacoes"></p>
-        </div>
-      </section>
-
-      <section class="ag-card cg-dash-card" id="card-alertas" aria-labelledby="t-alertas">
-        <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-alertas">Alertas</h2>
-          <span class="cg-dash-card__estado" id="e-alertas"></span>
-        </div>
-        <div class="cg-dash-card__corpo" id="pAlertas"><p class="cg-dash-card__vazio">Carregando…</p></div>
-        <div class="cg-dash-card__pe">
-          <p class="cg-dash-card__nota" id="nAlertas"></p>
-          <a class="ag-link-seta" href="/acompanhamento?aba=enviados">Ver avisos enviados <svg class="ag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-        </div>
-      </section>
-
-      <section class="ag-card cg-dash-card cg-dash-card--largo" id="card-atividade" aria-labelledby="t-atividade">
-        <div class="cg-dash-card__cab">
-          <h2 class="ag-card__title" id="t-atividade">Atividade por usuário</h2>
+          <h2 class="cg-dash-card__titulo" id="t-atividade">Atividade por usuário</h2>
           <span class="cg-dash-card__estado" id="e-atividade"></span>
         </div>
         <div class="cg-dash-card__corpo" id="pAtividade"><p class="cg-dash-card__vazio">Carregando…</p></div>
@@ -248,9 +256,9 @@
     }
 
     const ESTADOS = {
-      atencao: ["ag-badge--danger", "Atenção"],
-      acompanhar: ["ag-badge--warning", "Acompanhar"],
-      ok: ["ag-badge--success", "Em dia"],
+      atencao: "Atenção",
+      acompanhar: "Acompanhar",
+      ok: "Em dia",
     };
 
     // Estado escrito no cabeçalho; vem do backend. Sem estado, sem badge.
@@ -258,8 +266,8 @@
     const ESTADO_ATUAL = {};
     function estado(id, valor) {
       const el = document.getElementById("e-" + id);
-      const e = ESTADOS[valor];
-      el.innerHTML = e ? `<span class="ag-badge ${e[0]}">${e[1]}</span>` : "";
+      const e = Object.hasOwn(ESTADOS, valor) ? ESTADOS[valor] : null;
+      el.innerHTML = e ? `<span class="cg-estado cg-estado--${valor}">${e}</span>` : "";
       ESTADO_ATUAL[id] = valor;
     }
 
@@ -270,13 +278,14 @@
         .map((id) => document.getElementById("t-" + id).textContent);
       const atencao = nomes("atencao");
       const acompanhar = nomes("acompanhar");
-      let cls, texto;
-      if (atencao.length) { cls = "atencao"; texto = "Pedem atenção: " + atencao.join(", ") + "."; }
-      else if (acompanhar.length) { cls = "acompanhar"; texto = "Para acompanhar: " + acompanhar.join(", ") + "."; }
-      else if (nomes("ok").length) { cls = "ok"; texto = "Tudo em dia."; }
+      // Veredito em negrito, nomes em seguida: a linha é o subtítulo da tela.
+      let cls, chamada, lista = "";
+      if (atencao.length) { cls = "atencao"; chamada = "Pedem atenção:"; lista = atencao.join(" · "); }
+      else if (acompanhar.length) { cls = "acompanhar"; chamada = "Para acompanhar:"; lista = acompanhar.join(" · "); }
+      else if (nomes("ok").length) { cls = "ok"; chamada = "Tudo em dia."; }
       else { el.hidden = true; return; }
       el.className = "cg-dash-saude cg-dash-saude--" + cls;
-      document.getElementById("dashSaudeTexto").textContent = texto;
+      document.getElementById("dashSaudeTexto").innerHTML = `<strong>${esc(chamada)}</strong> ${esc(lista)}`;
       el.hidden = false;
     }
 
