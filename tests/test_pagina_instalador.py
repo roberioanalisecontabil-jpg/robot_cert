@@ -120,3 +120,28 @@ def test_tela_do_instalador_revisada() -> None:
     assert "Oitava tela" not in html
     css = (RAIZ / "static" / "aguia-instalador.css").read_text(encoding="utf-8")
     assert ".cg-inst-cab__acoes" not in css
+
+
+# ── Trilha: filtro por desfecho e lista de solicitantes (07/12/2026) ─────────
+
+def test_trilha_filtra_por_desfecho_e_lista_solicitantes(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    cad = [
+        {"token_id": "a", "eventos": [], "desfecho": "concluido", "user_email": "b@x.com", "motivos": []},
+        {"token_id": None, "eventos": [], "desfecho": "removido", "user_email": "a@x.com", "motivos": []},
+        {"token_id": "c", "eventos": [], "desfecho": "incompleto", "user_email": "b@x.com", "motivos": []},
+    ]
+    monkeypatch.setattr(_ci_mod, "cadeias_de_instalacao", lambda **k: [dict(c) for c in cad])
+    d = client.get("/api/cert-installer/trilha?desfecho=removido", headers=_h(*ADMIN)).json()
+    assert [c["desfecho"] for c in d["cadeias"]] == ["removido"]
+    assert d["solicitantes"] == ["a@x.com", "b@x.com"], "do período inteiro, não só do filtro"
+    assert d["resumo"]["total"] == 2 and d["resumo"]["removidas"] == 1, "o resumo é do período"
+    falhas = client.get("/api/cert-installer/trilha?apenas_falhas=true", headers=_h(*ADMIN)).json()
+    assert falhas["cadeias"] == []
+    assert client.get("/api/cert-installer/trilha?desfecho=xyz", headers=_h(*ADMIN)).status_code == 422
+
+
+def test_trilha_tela_tem_selects_e_legenda() -> None:
+    html = (RAIZ / "templates" / "auditoria.html").read_text(encoding="utf-8")
+    assert '<select id="trilhaEmail"' in html and '<select id="trilhaDesfecho"' in html
+    assert "trilhaSoFalhas" not in html
+    assert "Resgate" in html and "bandeja" in html, "legenda das etapas"

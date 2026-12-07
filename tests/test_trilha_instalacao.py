@@ -348,3 +348,59 @@ def test_maquina_da_custodia_fica_no_cabecalho() -> None:
     html = _html("/instalador")
     assert 'id="badgeMaquina"' in html
     assert "Vale só para o servidor indicado" in html
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# 4. Remoção não é tentativa de instalação; incompleto diz o que faltou
+#    (07/12/2026). Em produção, 51 das 63 linhas "Sem desfecho" desde setembro
+#    eram REMOVIDO: a bandeja tirou da estação um certificado fora da carteira.
+#    Apareciam com as três etapas vazias e contavam como tentativa.
+# ──────────────────────────────────────────────────────────────────────────
+
+def _removido(n: int, motivo: str, email: str = "regina@x.com") -> dict:
+    e = _ev(f"rm{n}", "REMOVIDO", 5 + n, status="OK", detail=motivo, email=email, cert=None)
+    e["token_id"] = None
+    e["id"] = f"rm-{n}"
+    e["fingerprint"] = f"fp{n}"
+    return e
+
+
+def test_remocao_tem_desfecho_proprio(banco: _Fake) -> None:
+    banco.linhas.append(_removido(1, "fora da carteira"))
+    c = next(c for c in ci.cadeias_de_instalacao() if c["desfecho"] == "removido")
+    assert c["parou_em"] is None and c["motivos"] == []
+    assert c["aviso"] == "fora da carteira"
+    assert c["eventos"][0]["fingerprint"] == "fp1"
+
+
+def test_remocao_nao_conta_como_tentativa(banco: _Fake) -> None:
+    banco.linhas += [_removido(1, "fora da carteira"), _removido(2, "saiu no Acessórias")]
+    r = ci.resumo_das_cadeias(ci.cadeias_de_instalacao())
+    assert r["total"] == 5 and r["incompletas"] == 1 and r["removidas"] == 2
+    assert r["taxa_conclusao"] == 20
+
+
+def test_incompleto_diz_onde_a_bandeja_parou(banco: _Fake) -> None:
+    banco.linhas += [_ev("t-sem-fim", "SOLICITADO", 20), _ev("t-sem-fim", "REDIMIDO", 19)]
+    por = {c["token_id"]: c for c in ci.cadeias_de_instalacao()}
+    assert "não buscou" in por["t-parada"]["aviso"]
+    assert "não confirmou" in por["t-sem-fim"]["aviso"]
+    assert por["t-ok"]["aviso"] == ""
+
+
+def test_remocao_que_falhou_conta_como_falha_e_causa(banco: _Fake) -> None:
+    """Revisão de 07/12/2026: a remoção com falha não pode sumir como "Removido"."""
+    e = _removido(3, "não foi possível remover")
+    e["status"] = "FALHA"
+    banco.linhas.append(e)
+    banco.linhas.append(_removido(4, "fora da carteira"))
+    cad = ci.cadeias_de_instalacao()
+    assert [c["desfecho"] for c in cad if c["token_id"] is None] .count("falhou") == 1
+    r = ci.resumo_das_cadeias(cad)
+    assert r["removidas"] == 1 and r["falhadas"] == 4
+    assert "fora da carteira" not in r["causas"]
+
+
+def test_titulares_so_aceita_colunas_conhecidas() -> None:
+    with pytest.raises(ValueError):
+        ci.titulares_do_cofre(["x"], coluna="id; drop")

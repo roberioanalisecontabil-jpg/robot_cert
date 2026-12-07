@@ -1272,6 +1272,7 @@ def trilha_de_instalacao(
     dias: int = Query(30, ge=1, le=365),
     user_email: Optional[str] = Query(None),
     apenas_falhas: bool = Query(False),
+    desfecho: str = Query("todos", pattern="^(todos|concluido|incompleto|falhou|removido)$"),
     limite: int = Query(500, ge=1, le=1000),
     token: auth.TokenData = Depends(require_auth),
 ) -> dict:
@@ -1291,9 +1292,17 @@ def trilha_de_instalacao(
         user_email = (token.email or "").strip().lower() or "-"
     desde = (datetime.now(timezone.utc) - timedelta(days=dias)).isoformat()
     lidos: dict = {}
+    # O filtro de desfecho vem depois: o resumo e a lista de solicitantes são
+    # do período inteiro, para o select não perder opções (07/12/2026).
     cadeias = cert_installer.cadeias_de_instalacao(
-        limite=limite, desde=desde, user_email=user_email, apenas_com_falha=apenas_falhas, info=lidos
+        limite=limite, desde=desde, user_email=user_email, apenas_com_falha=False, info=lidos
     )
+    resumo = cert_installer.resumo_das_cadeias(cadeias)
+    solicitantes = sorted({str(c.get("user_email")) for c in cadeias if c.get("user_email")}) if admin else []
+    if apenas_falhas:
+        desfecho = "falhou"
+    if desfecho != "todos":
+        cadeias = [c for c in cadeias if c.get("desfecho") == desfecho]
     if not admin:
         for c in cadeias:
             c.pop("client_ip", None)
@@ -1314,16 +1323,18 @@ def trilha_de_instalacao(
     # cofre; nome e documento vêm do cofre, sem trazer o PFX cifrado.
     ids = sorted({str(e.get("certificate_id")) for c in cadeias for e in (c.get("eventos") or []) if e.get("certificate_id")})
     titulares = cert_installer.titulares_do_cofre(ids)
+    fps = sorted({str(e.get("fingerprint")) for c in cadeias for e in (c.get("eventos") or [])
+                  if e.get("fingerprint") and not e.get("certificate_id")})
+    por_fp = cert_installer.titulares_do_cofre(fps, coluna="fingerprint") if fps else {}
     for c in cadeias:
         vistos = []
         for e in c.get("eventos") or []:
-            t = titulares.get(str(e.get("certificate_id") or ""))
+            t = titulares.get(str(e.get("certificate_id") or "")) or por_fp.get(str(e.get("fingerprint") or ""))
             if t and t not in vistos:
                 vistos.append(t)
         c["certificados_info"] = vistos
 
     from app import texto as _texto
-    resumo = cert_installer.resumo_das_cadeias(cadeias)
     total = int(resumo.get("total") or 0)
     concluidas = int(resumo.get("concluidas") or 0)
     resumo["textos"] = {
@@ -1338,5 +1349,6 @@ def trilha_de_instalacao(
         "desde": desde,
         "resumo": resumo,
         "cadeias": cadeias,
+        "solicitantes": solicitantes,
         "truncado": bool(lidos.get("truncado")),
     }

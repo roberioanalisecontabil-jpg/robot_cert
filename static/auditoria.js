@@ -129,6 +129,10 @@
   const MARCOS = [["SOLICITADO", "Pedido"], ["REDIMIDO", "Resgate"], ["CONCLUIDO", "Conclusão"]];
 
   function desenharEtapas(c) {
+    if (c.desfecho === "removido") {
+      const sr = "Remoção feita.";
+      return `<ol class="ag-etapas" aria-hidden="true" title="${esc(sr)}"><li class="ag-etapas__item is-feita">${CHECK}Remoção</li></ol><span class="cg-sr-only">${esc(sr)}</span>`;
+    }
     const nomes = new Set((c.eventos || []).map((e) => e.event));
     const falhou = c.desfecho === "falhou";
     const itens = MARCOS.map(([m, rotulo]) => {
@@ -148,6 +152,7 @@
       concluido: '<span class="ag-badge ag-badge--success">Concluído</span>',
       falhou: '<span class="ag-badge ag-badge--danger">Falhou</span>',
       incompleto: '<span class="ag-badge ag-badge--warning">Sem desfecho</span>',
+      removido: '<span class="ag-badge ag-badge--neutral">Removido</span>',
     };
     return mapa[d] || '<span class="ag-badge ag-badge--neutral">—</span>';
   }
@@ -156,7 +161,7 @@
   // empilhada e legenda escrita. Os dois lugares mostram o mesmo dado.
   function renderResumoTrilha(r) {
     const el = document.getElementById("trilhaResumo");
-    if (!r.total) { el.innerHTML = ""; return; }
+    if (!r.total && !r.removidas) { el.innerHTML = ""; return; }
     const t = r.textos || {};
     const total = r.total || 1;
     const pct = (n) => Math.round(100 * (n || 0) / total);
@@ -169,12 +174,13 @@
       `<li class="ag-legenda__item"><span class="ag-legenda__cor ag-legenda__cor--ok"></span><span class="ag-legenda__n">${num(r.concluidas)}</span> concluídas</li>` +
       `<li class="ag-legenda__item"><span class="ag-legenda__cor ag-legenda__cor--falha"></span><span class="ag-legenda__n">${num(r.falhadas)}</span> com falha</li>` +
       `<li class="ag-legenda__item"><span class="ag-legenda__cor ag-legenda__cor--neutro"></span><span class="ag-legenda__n">${num(r.incompletas)}</span> sem desfecho</li>` +
+      (r.removidas ? `<li class="ag-legenda__item"><span class="ag-legenda__n">${num(r.removidas)}</span> ${r.removidas === 1 ? "remoção" : "remoções"} da estação</li>` : "") +
       `</ul></div>` +
       (causas.length ? `<ul class="ag-dados">${causas.map(([m, n]) => `<li class="ag-dados__item"><span class="ag-dados__rotulo">${esc(m)}</span><span class="ag-dados__valor"><span class="cg-valor-aviso">${AVISO}${num(n)}</span></span></li>`).join("")}</ul>` : "");
   }
 
-  function trilhaVazia(soFalhas, dias, desde) {
-    if (soFalhas) return `<tr class="cg-state-row" role="row"><td role="cell" colspan="6" class="ag-table__vazio">Nenhuma falha no período.</td></tr>`;
+  function trilhaVazia(desfecho, dias, desde) {
+    if (desfecho !== "todos") return `<tr class="cg-state-row" role="row"><td role="cell" colspan="6" class="ag-table__vazio">Nada com esse desfecho no período.</td></tr>`;
     const de = desde ? fmtData(desde) : "—";
     const ate = fmtData(new Date().toISOString());
     return `<tr class="cg-state-row" role="row"><td role="cell" colspan="6" class="ag-table__vazio">Nenhuma instalação entre ${esc(de)} e ${esc(ate)}. ${Number(dias) < 90 ? '<a href="#" id="linkTrilha90">Ver últimos 90 dias</a>.' : ""}</td></tr>`;
@@ -190,17 +196,22 @@
     return `<span class="ag-cell-stack" title="${esc(lista.map((x) => x.nome + " " + x.documento).join("\n"))}"><span class="ag-cell-main">${esc(p.nome || "—")}</span><span class="ag-cell-sub ag-cell-sub--mono">${esc(p.documento || "")}</span>${mais}</span>`;
   }
 
+  let _pedidoTrilha = 0;
   async function loadInstallLogs() {
+    const pedido = ++_pedidoTrilha; // troca rápida de filtro: só a última resposta pinta
     const tbody = document.getElementById("tblInstallLogs");
     const dias = document.getElementById("trilhaDias").value;
-    const email = (document.getElementById("trilhaEmail").value || "").trim();
-    const soFalhas = document.getElementById("trilhaSoFalhas").checked;
-    const params = new URLSearchParams({ dias, apenas_falhas: soFalhas });
+    const selEmail = document.getElementById("trilhaEmail");
+    const email = selEmail.value || "";
+    const desfecho = document.getElementById("trilhaDesfecho").value || "todos";
+    const params = new URLSearchParams({ dias, desfecho });
     if (email) params.set("user_email", email);
     try {
       const res = await fetch("/api/cert-installer/trilha?" + params.toString(), { headers: getHeaders() });
+      if (pedido !== _pedidoTrilha) return;
       if (!res.ok) throw new Error(await mensagemCorpoErro(res));
       const data = await res.json();
+      if (pedido !== _pedidoTrilha) return;
       if (data.truncado) {
         // O teto de eventos cortou a lista: dizer "mais recentes" evita que
         // ela pareça completa.
@@ -210,15 +221,24 @@
         });
       }
       renderResumoTrilha(data.resumo || {});
+      // Opções do Solicitante: quem pediu no período. Com um e-mail escolhido
+      // a resposta só traz ele; a lista anterior fica.
+      if (!email) {
+        selEmail.innerHTML = '<option value="">Todos</option>' + (data.solicitantes || []).map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join("");
+      } else if (![...selEmail.options].some((o) => o.value === email)) {
+        selEmail.insertAdjacentHTML("beforeend", `<option value="${esc(email)}">${esc(email)}</option>`);
+      }
+      selEmail.value = email;
       const cadeias = data.cadeias || [];
       if (!cadeias.length) {
-        tbody.innerHTML = trilhaVazia(soFalhas, dias, data.desde);
+        tbody.innerHTML = trilhaVazia(desfecho, dias, data.desde);
         const l = document.getElementById("linkTrilha90");
         if (l) l.addEventListener("click", (ev) => { ev.preventDefault(); document.getElementById("trilhaDias").value = "90"; loadInstallLogs(); });
         return;
       }
       tbody.innerHTML = cadeias.map((c) => {
         const motivo = (c.motivos || []).join(" · ");
+        const aviso = !motivo && c.aviso ? `<span class="cg-inst-aviso">${esc(c.aviso)}</span>` : "";
         const maq = c.target_nome
           ? `<span class="ag-cell-stack"><span class="ag-cell-main">${esc(c.target_nome)}</span><span class="ag-cell-sub">${esc(c.target_machine || "")}</span></span>`
           : `<span class="ag-cell-sub ag-cell-sub--mono">${esc(c.target_machine || "—")}</span>`;
@@ -229,7 +249,7 @@
             <td role="cell" class="cg-col-maquina">${maq}</td>
             <td role="cell" class="cg-col-cert">${celulaCertificados(c)}</td>
             <td role="cell" class="cg-col-etapas">${desenharEtapas(c)}</td>
-            <td role="cell" class="cg-col-desfecho">${badgeDesfecho(c.desfecho)}${motivo ? `<span class="cg-inst-motivo">${esc(motivo)}</span>` : ""}</td>
+            <td role="cell" class="cg-col-desfecho">${badgeDesfecho(c.desfecho)}${motivo ? `<span class="cg-inst-motivo">${esc(motivo)}</span>` : aviso}</td>
           </tr>`;
       }).join("");
     } catch (err) {
@@ -284,8 +304,14 @@
     document.getElementById("trilhaDias").value = q.get("dias");
     document.getElementById("entradaDias").value = q.get("dias");
   }
-  if (q.get("email")) document.getElementById("trilhaEmail").value = q.get("email");
-  if (q.get("falhas") === "1") document.getElementById("trilhaSoFalhas").checked = true;
+  if (q.get("email")) {
+    const sel = document.getElementById("trilhaEmail");
+    sel.insertAdjacentHTML("beforeend", `<option value="${esc(q.get("email"))}">${esc(q.get("email"))}</option>`);
+    sel.value = q.get("email");
+  }
+  if (q.get("falhas") === "1") document.getElementById("trilhaDesfecho").value = "falhou";
+  if (["concluido", "incompleto", "falhou", "removido"].includes(q.get("desfecho"))) document.getElementById("trilhaDesfecho").value = q.get("desfecho");
+  ["trilhaDias", "trilhaEmail", "trilhaDesfecho"].forEach((id) => document.getElementById(id).addEventListener("change", () => loadInstallLogs()));
   document.getElementById("formEntrada").addEventListener("submit", (ev) => { ev.preventDefault(); loadEntrada(); });
   document.getElementById("formTrilha").addEventListener("submit", (ev) => { ev.preventDefault(); loadInstallLogs(); });
 

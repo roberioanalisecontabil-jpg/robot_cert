@@ -1,15 +1,18 @@
-/* Fundo com parallax, variante "Montanhas" (05/11/2026).
-   Quatro serras no pé da janela; cada uma com névoa no pé, que é o que dá
-   a profundidade (perspectiva atmosférica). Atrás de tudo (z-index -1 no
-   contexto da raiz) e sem clique. Cartões seguem opacos por cima. */
+/* Fundo da janela (05/11/2026; cinco opções desde 07/12/2026).
+   Planos no pé da janela; cada um com névoa no pé, que é o que dá a
+   profundidade (perspectiva atmosférica). Atrás de tudo (z-index -1 no
+   contexto da raiz) e sem clique. Cartões seguem opacos por cima.
+   As quatro cores de plano servem a todas as cenas. */
 .cg-fundo {
-  --fundo-serra-4: rgba(122, 83, 48, .045);
-  --fundo-serra-3: rgba(82, 80, 76, .06);
-  --fundo-serra-2: rgba(61, 59, 56, .075);
-  --fundo-serra-1: rgba(33, 33, 33, .095);
+  --fundo-p4: rgba(122, 83, 48, .045);
+  --fundo-p3: rgba(82, 80, 76, .06);
+  --fundo-p2: rgba(61, 59, 56, .075);
+  --fundo-p1: rgba(33, 33, 33, .095);
   --fundo-nevoa: rgba(247, 244, 238, .85);
   --fundo-astro: transparent; /* sem sol no claro (Roberio, 05/11); a lua do escuro fica */
   --fundo-ceu: rgba(201, 160, 106, .08);
+  --fundo-estrela: rgba(33, 33, 33, .16);
+  --fundo-janela: transparent;
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -20,28 +23,32 @@
   animation: cg-fundo-entra .6s ease-out both;
 }
 html.dark .cg-fundo, :root[data-theme="dark"] .cg-fundo {
-  --fundo-serra-4: rgba(247, 244, 238, .025);
-  --fundo-serra-3: rgba(0, 0, 0, .14);
-  --fundo-serra-2: rgba(0, 0, 0, .24);
-  --fundo-serra-1: rgba(0, 0, 0, .34);
+  --fundo-p4: rgba(247, 244, 238, .025);
+  --fundo-p3: rgba(0, 0, 0, .14);
+  --fundo-p2: rgba(0, 0, 0, .24);
+  --fundo-p1: rgba(0, 0, 0, .34);
   --fundo-nevoa: rgba(28, 28, 30, .6);
   --fundo-astro: rgba(247, 244, 238, .14);
   --fundo-ceu: rgba(201, 160, 106, .04);
+  --fundo-estrela: rgba(247, 244, 238, .5);
+  --fundo-janela: rgba(232, 190, 120, .35);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .cg-fundo {
-    --fundo-serra-4: rgba(247, 244, 238, .025);
-    --fundo-serra-3: rgba(0, 0, 0, .14);
-    --fundo-serra-2: rgba(0, 0, 0, .24);
-    --fundo-serra-1: rgba(0, 0, 0, .34);
+    --fundo-p4: rgba(247, 244, 238, .025);
+    --fundo-p3: rgba(0, 0, 0, .14);
+    --fundo-p2: rgba(0, 0, 0, .24);
+    --fundo-p1: rgba(0, 0, 0, .34);
     --fundo-nevoa: rgba(28, 28, 30, .6);
     --fundo-astro: rgba(247, 244, 238, .14);
     --fundo-ceu: rgba(201, 160, 106, .04);
+    --fundo-estrela: rgba(247, 244, 238, .5);
+    --fundo-janela: rgba(232, 190, 120, .35);
   }
 }
 @keyframes cg-fundo-entra { from { opacity: 0; } }
 
-/* Lua (só no escuro): um disco suave, acima da serra de longe. */
+/* Lua (só no escuro): um disco suave, acima do plano de longe. */
 .cg-fundo__astro {
   position: absolute;
   display: block;
@@ -53,35 +60,84 @@ html.dark .cg-fundo, :root[data-theme="dark"] .cg-fundo {
   background: radial-gradient(closest-side, var(--fundo-astro) 55%, transparent);
   will-change: transform;
 }
+/* Mar: a lua baixa, quase no horizonte. */
+.cg-fundo__astro--horizonte { bottom: 22vh; right: 14vw; width: 18vmin; height: 18vmin; }
 
-.cg-fundo__serra {
+.cg-fundo__plano {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   will-change: transform;
 }
-.cg-fundo__serra svg { display: block; width: 100%; height: 100%; }
-/* névoa no pé de cada serra: some no que está atrás dela */
-.cg-fundo__serra::after {
+.cg-fundo__plano svg { display: block; width: 100%; height: 100%; }
+/* névoa no pé de cada plano: some no que está atrás dele */
+.cg-fundo__plano::after {
   content: "";
   position: absolute;
   inset: 55% 0 0 0;
   background: linear-gradient(to top, var(--fundo-nevoa), transparent);
   opacity: .5;
 }
-.cg-fundo__serra--1::after { display: none; }
-.cg-fundo__serra--4 { height: 52vh; }
-.cg-fundo__serra--3 { height: 42vh; }
-.cg-fundo__serra--2 { height: 32vh; }
-.cg-fundo__serra--1 { height: 20vh; }
-.cg-fundo__serra--4 path { fill: var(--fundo-serra-4); }
-.cg-fundo__serra--3 path { fill: var(--fundo-serra-3); }
-.cg-fundo__serra--2 path { fill: var(--fundo-serra-2); }
-.cg-fundo__serra--1 path { fill: var(--fundo-serra-1); }
+.cg-fundo__p1::after, .cg-fundo__ceu::after { display: none; }
+.cg-fundo__p4 { height: 52vh; }
+.cg-fundo__p3 { height: 42vh; }
+.cg-fundo__p2 { height: 32vh; }
+.cg-fundo__p1 { height: 20vh; }
+.cg-fundo__p4 svg > * { fill: var(--fundo-p4); }
+.cg-fundo__p3 svg > * { fill: var(--fundo-p3); }
+.cg-fundo__p2 svg > * { fill: var(--fundo-p2); }
+.cg-fundo__p1 svg > * { fill: var(--fundo-p1); }
+
+/* Céu estrelado: o céu inteiro; o horizonte é baixo e liso. */
+.cg-fundo__ceu { top: 0; }
+.cg-fundo__ceu circle { fill: var(--fundo-estrela); }
+.cg-fundo__ceu--3 { opacity: .55; }
+.cg-fundo__ceu--2 { opacity: .8; }
+.cg-fundo--estrelado .cg-fundo__p2 { height: 18vh; }
+.cg-fundo--estrelado .cg-fundo__p1 { height: 11vh; }
+.cg-fundo__pisca { animation: cg-fundo-pisca 6s ease-in-out infinite; }
+@keyframes cg-fundo-pisca { 50% { opacity: .25; } }
+
+/* Prédios: janelas acesas só no escuro. */
+.cg-fundo__plano svg > .cg-fundo__janelas { fill: var(--fundo-janela); }
+
+/* Mar: ondas mais baixas que as serras. */
+.cg-fundo--mar .cg-fundo__p4 { height: 34vh; }
+.cg-fundo--mar .cg-fundo__p3 { height: 26vh; }
+.cg-fundo--mar .cg-fundo__p2 { height: 18vh; }
+.cg-fundo--mar .cg-fundo__p1 { height: 10vh; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cg-fundo { animation: none; }
-  .cg-fundo__serra, .cg-fundo__astro { transform: none !important; }
+  .cg-fundo, .cg-fundo__pisca { animation: none; }
+  .cg-fundo__plano, .cg-fundo__astro { transform: none !important; }
 }
 @media print { .cg-fundo { display: none; } }
+
+/* ── Escolha no menu da conta ───────────────────────────────────────────
+   Cinco miniaturas da cena; a marcada leva o anel da marca. */
+.sidebar-conta__fundo { display: flex; flex-direction: column; gap: .5rem; padding: .5rem .75rem .625rem; }
+.sidebar-conta__fundo-cab { display: flex; align-items: center; gap: .625rem; color: var(--sidebar-text); font-size: var(--fs-ui); font-weight: 500; }
+.sidebar-conta__fundo-cab svg { width: 1.2rem; height: 1.2rem; flex: none; }
+.sidebar-conta__fundo-cab span:last-child { margin-left: auto; opacity: .6; font-size: .75rem; }
+.fundo-opcoes { display: flex; gap: .375rem; }
+.fundo-amostra {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid rgba(247, 244, 238, .16);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--sidebar-hover);
+  transition: transform .15s ease-out, border-color .15s ease-out;
+}
+.fundo-amostra:hover { transform: translateY(-1px); border-color: rgba(247, 244, 238, .4); }
+.fundo-amostra:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.fundo-amostra[aria-checked="true"] { border-color: var(--gold-500); box-shadow: 0 0 0 1px var(--gold-500); }
+.fundo-amostra svg { display: block; width: 100%; height: 100%; }
+.fundo-amostra svg * { fill: rgba(247, 244, 238, .22); }
+.fundo-amostra svg .longe { fill: rgba(247, 244, 238, .1); }
+@media (prefers-reduced-motion: reduce) { .fundo-amostra { transition: none; } .fundo-amostra:hover { transform: none; } }
