@@ -2278,6 +2278,13 @@ function abrirModal(id) {
   document.body.appendChild(s);
 })();
 
+// Aviso de cookies (07/12/2026): o mesmo do login; some depois do "Entendi".
+(function carregarAvisoCookies() {
+  const s = document.createElement("script");
+  s.src = "/static/aviso-cookies.js?v=2026-12-07";
+  document.body.appendChild(s);
+})();
+
 // Abas em trilho (celular): a aba aberta pode nascer fora da faixa visível.
 // Centraliza a selecionada ao carregar e a cada troca, só na horizontal.
 (function abasTrilhoMostraSelecionada() {

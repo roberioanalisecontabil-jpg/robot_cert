@@ -1,0 +1,39 @@
+/* Aviso de cookies (07/12/2026): faixa discreta no canto, não bloqueia a tela.
+   Toda página que carrega este arquivo já tem aguia-tokens.css. */
+.cg-cookies {
+  position: fixed;
+  z-index: 9000;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: var(--space-4) var(--space-5);
+  background: var(--bg-inverse);
+  color: var(--text-on-inverse);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font: 400 var(--text-sm)/1.5 var(--font-body);
+  animation: cg-cookies-entra .25s ease-out both;
+}
+.cg-cookies p { margin: 0; }
+.cg-cookies a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.cg-cookies button {
+  flex: none;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--gold-500);
+  color: var(--ink-900);
+  font: 600 var(--text-sm)/1 var(--font-body);
+  cursor: pointer;
+}
+.cg-cookies button:hover { background: var(--gold-400); }
+.cg-cookies a:focus-visible, .cg-cookies button:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .cg-cookies { left: var(--space-4); right: var(--space-4); bottom: var(--space-4); flex-direction: column; align-items: stretch; }
+}
+@keyframes cg-cookies-entra { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .cg-cookies { animation: none; } }
+@media print { .cg-cookies { display: none; } }
