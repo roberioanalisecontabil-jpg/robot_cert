@@ -1,0 +1,131 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Auditoria no Águia DS (07/12/2026) — CSS só desta tela (body.cg-auditoria)
+
+   Carrega por ÚLTIMO, depois de aguia-instalador e aguia-carteiras (que
+   guardam o visual de origem das abas) e de aguia-dashboard (o resumo da
+   Trilha é o mesmo bloco do painel Instalações: .cg-numerao, .ag-barra-*).
+   Mesma linguagem da folha do Dashboard: título de seção em overline, o
+   número manda, fios finos no lugar de caixas dentro da folha.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Cabeçalho das abas Movimentos e Trilha ─────────────────────────────
+   O título repetia a aba ("Trilha" › "Trilha de instalações") com o mesmo
+   peso: vira overline, e a explicação fica logo abaixo, apagada. */
+.cg-auditoria .cg-inst-cab { padding: var(--space-3) var(--space-5) 0; }
+.cg-auditoria .cg-inst-corpo { padding: 0 var(--space-5) var(--space-4); gap: var(--space-2); }
+.cg-auditoria .cg-inst-cab .ag-card__title {
+    font-family: var(--font-display);
+    font-size: var(--text-overline);
+    font-weight: 700;
+    line-height: var(--lh-normal);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+.cg-auditoria .cg-inst-cab__lead { margin-top: var(--space-1); color: var(--text-muted); font-size: var(--text-xs); }
+
+/* Filtros: uma régua só, com fio embaixo separando do que eles filtram. */
+.cg-auditoria .cg-inst-form {
+    padding-bottom: var(--space-3);
+    border-bottom: var(--bw-1) solid var(--border-subtle);
+}
+
+/* ── Resumo da Trilha: número, barra e causas lado a lado ──────────────── */
+.cg-auditoria .cg-inst-resumo:empty { display: none; }
+.cg-auditoria #trilhaResumo {
+    display: grid;
+    grid-template-columns: auto minmax(14rem, 26rem) minmax(0, 1fr);
+    align-items: end;
+    gap: var(--space-2) var(--space-8);
+    max-width: none;
+    padding-bottom: var(--space-2);
+    border-bottom: var(--bw-1) solid var(--border-subtle);
+}
+/* O id pesa mais que o :empty genérico acima: sem isto o bloco vazio deixava um fio solto. */
+.cg-auditoria #trilhaResumo:empty { display: none; }
+.cg-auditoria #trilhaResumo .cg-numerao__sub { margin-top: var(--space-1); }
+.cg-auditoria #trilhaResumo .ag-dados { align-self: end; max-width: 28rem; }
+
+/* Movimentos: a contagem é linha de status, não manchete. */
+.cg-auditoria #entradaResumo {
+    max-width: none;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Aba Uso ──────────────────────────────────────────────────────────── */
+
+/* Filtros numa linha: os campos tinham largura de 100% herdada e
+   "Limpar filtros" caía sozinho numa segunda linha. */
+.cg-auditoria .cg-uso-filtros { flex-wrap: nowrap; padding: var(--space-2) var(--space-3); }
+.cg-auditoria .cg-uso-campo { width: auto; flex: 1 1 14rem; min-width: 0; max-width: 22rem; }
+.cg-auditoria .cg-uso-campo--busca { flex-basis: 18rem; max-width: 26rem; }
+
+/* Títulos dos quadros: overline, como no Dashboard. */
+.cg-auditoria .cg-uso-cab__titulo,
+.cg-auditoria .cg-uso-sub {
+    font-family: var(--font-display);
+    font-size: var(--text-overline);
+    font-weight: 700;
+    line-height: var(--lh-normal);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+.cg-auditoria .cg-uso-cab { padding: var(--space-2) var(--space-4); }
+.cg-auditoria .cg-uso-sub { margin-bottom: var(--space-2); }
+
+/* Detalhe: o certificado escolhido é o título da folha. */
+.cg-auditoria .cg-uso-detalhe { padding: var(--space-3) var(--space-4); }
+.cg-auditoria .cg-uso-detalhe__titulo {
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--tracking-tight);
+}
+.cg-auditoria .cg-uso-topo {
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-3);
+    border-bottom: var(--bw-1) solid var(--border-subtle);
+}
+.cg-auditoria .cg-uso-duas {
+    gap: var(--space-6);
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-3);
+    border-bottom: var(--bw-1) solid var(--border-subtle);
+}
+
+/* Quem usou: a legenda cortava os nomes em 12 caracteres. */
+@media (min-width: 1025px) {
+    .cg-auditoria .cg-uso-duas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.cg-auditoria .cg-uso-pizza { width: 72px; height: 72px; }
+.cg-auditoria .cg-uso-quem li { padding: 2px 0; }
+
+/* Sistema/Página: o botão herdava line-height 1 do .ag-btn e o título da
+   janela, ao quebrar, colava as linhas. */
+.cg-auditoria .cg-uso-sistema { line-height: var(--lh-snug); font-weight: 500; padding-block: 2px; }
+
+@media (max-width: 1024px) {
+    .cg-auditoria .cg-uso-filtros { flex-wrap: wrap; }
+    .cg-auditoria #trilhaResumo { grid-template-columns: auto minmax(0, 1fr); }
+    .cg-auditoria #trilhaResumo .ag-dados { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+    .cg-auditoria .cg-inst-cab,
+    .cg-auditoria .cg-inst-corpo { padding-inline: var(--space-4); }
+    .cg-auditoria #trilhaResumo { grid-template-columns: minmax(0, 1fr); }
+    .cg-auditoria .cg-uso-campo,
+    .cg-auditoria .cg-uso-campo--busca { flex: 1 1 100%; width: 100%; max-width: none; }
+    .cg-auditoria .cg-uso-detalhe { padding-inline: var(--space-4); }
+}
+
+/* Em overline (maiúscula espaçada) o título dos quadros recolhíveis ficou
+   mais largo; com o nowrap de origem ele alargava a coluna no celular. */
+.cg-auditoria .cg-uso-coletas__titulo .cg-uso-cab__titulo { white-space: normal; }
+
+/* Lista de certificados usados mais densa: o botão herdava altura mínima. */
+.cg-auditoria .cg-uso-cert { min-height: 0; height: auto; padding-block: 3px; line-height: var(--lh-snug); }
